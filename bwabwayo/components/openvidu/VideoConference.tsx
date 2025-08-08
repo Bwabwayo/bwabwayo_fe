@@ -28,19 +28,20 @@ export default function VideoConference({
   const currentSelectedRoom = useChatRoomStore((s) => s.currentSelectedRoom);
   const closeVideoChat = useChatRoomStore((s) => s.closeVideoChat);
   const videoSessionId = useChatRoomStore((s) => s.videoSessionId); // 저장된 세션ID
+  const isVideoChatOpen = useChatRoomStore((s) => s.isVideoChatOpen); // 🔹 재조인 트리거
 
   const getCurrentUserInfo = () => {
     if (!currentSelectedRoom) return null;
     const { userId, userNickname } = currentSelectedRoom;
     return {
-      userId: userId.toString(),
+      userId: String(userId),
       nickname: userNickname || `User_${userId}`,
     };
   };
   const userInfo = getCurrentUserInfo();
 
   const [state, setState] = useState<VideoConferenceState>({
-    mySessionId: (videoSessionId || videoRoomId?.toString() || '').toString(),
+    mySessionId: (videoSessionId || String(videoRoomId) || '').toString(),
     myUserName: userInfo?.nickname || 'Participant' + Math.floor(Math.random() * 100),
     session: undefined,
     mainStreamManager: undefined,
@@ -61,39 +62,39 @@ export default function VideoConference({
   const abortRef = useRef(false);
 
   useEffect(() => {
-    console.log('OpenVidu initialized');
-    if (didMountRef.current) {
-      // StrictMode 두 번째 마운트는 무시
-      return;
-    }
+    if (didMountRef.current) return; // StrictMode 두 번째 마운트 무시
     didMountRef.current = true;
 
-    // 자동 조인
     joinSession();
 
     const handleBeforeUnload = () => {
-      // 새로고침/탭 닫힘 시: 세션만 정리하고 UI는 부모가 관리
       leaveSession({ fromUnmount: true });
     };
     window.addEventListener('beforeunload', handleBeforeUnload);
 
     return () => {
-      // StrictMode 첫 번째 사이클의 클린업 시점
       abortRef.current = true;
       window.removeEventListener('beforeunload', handleBeforeUnload);
-      // 개발모드 StrictMode로 인해 여기서 closeVideoChat을 부르면 UI가 닫혀 버림
-      // => fromUnmount 옵션으로 UI 닫기/스토어 변경은 하지 않도록 분리
+      // 개발 중 HMR로 자주 언마운트 → 재조인 대비 세션만 정리
       leaveSession({ fromUnmount: true });
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // 🔹 HMR/StrictMode 등으로 세션이 끊긴 뒤에도 자동 재조인
+  useEffect(() => {
+    if (!isVideoChatOpen) return;
+    if (!state.session && !isJoiningRef.current) {
+      console.log('[VC] rejoin trigger (open & no session)', { videoSessionId });
+      abortRef.current = false; // 중요: 이전 언마운트에서 true였을 수 있으니 초기화
+      joinSession();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isVideoChatOpen, videoSessionId]);
+
   const handleMainVideoStream = (stream: any) => {
     if (state.mainStreamManager !== stream) {
-      setState((prev) => ({
-        ...prev,
-        mainStreamManager: stream,
-      }));
+      setState((prev) => ({ ...prev, mainStreamManager: stream }));
     }
   };
 
@@ -102,44 +103,34 @@ export default function VideoConference({
     const index = subscribers.indexOf(streamManager, 0);
     if (index > -1) {
       subscribers.splice(index, 1);
-      setState((prev) => ({
-        ...prev,
-        subscribers,
-      }));
+      setState((prev) => ({ ...prev, subscribers }));
     }
   };
 
   const joinSession = async () => {
-    if (isJoiningRef.current) {
-      // 이미 조인 중이면 무시
-      return;
-    }
-    if (state.session) {
-      // 이미 세션이 있으면 무시
-      return;
-    }
+    if (isJoiningRef.current) return;  // 이미 조인 중이면 무시
+    if (state.session) return;         // 이미 세션 있으면 무시
 
     isJoiningRef.current = true;
     abortRef.current = false;
 
     try {
+      // 1) OV 인스턴스 1회 생성
       if (!OVRef.current) {
         OVRef.current = new OpenVidu();
-        console.log(
-          'Platform detected:',
-          (OVRef.current as any).platform?.description
-        );
+        console.log('[VC] OV init. platform:', (OVRef.current as any).platform?.description);
         // @ts-ignore
-        console.log('openvidu-browser version:', OpenVidu.version || 'unknown');
+        console.log('[VC] openvidu-browser version:', OpenVidu.version || 'unknown');
       }
 
+      // 2) 세션 초기화
       const ov = OVRef.current;
       const session = ov.initSession();
       console.log('[VC] A. session init', state.mySessionId, state.myUserName);
 
       setState((prev) => ({ ...prev, session }));
 
-      // 이벤트 등록
+      // 3) 이벤트 등록
       session.on('streamCreated', (event: any) => {
         const subscriber = session.subscribe(event.stream, undefined);
         setState((prev) => ({
@@ -153,19 +144,23 @@ export default function VideoConference({
       });
 
       session.on('exception', (exception: any) => {
-        console.warn(exception);
+        console.warn('[VC] exception', exception);
       });
 
-      // 토큰 받아서 연결
+      session.on('sessionDisconnected', (e: any) => {
+        console.warn('[VC] sessionDisconnected:', e?.reason);
+      });
+
+      // 4) 토큰 받아서 연결 (이미 있는 세션ID를 우선 사용)
       const token = await getToken();
-      if (abortRef.current) return; // 클린업으로 취소된 경우 중단
+      if (abortRef.current) return;
 
       await session.connect(token, { clientData: state.myUserName });
-      console.log('[VC] B. connected to session', session.sessionId);
+      console.log('[VC] B. connected', session.sessionId);
 
-      // 퍼블리셔 생성 (OVRef가 null로 바뀌었을 가능성 방어)
+      // 5) 퍼블리셔 생성
       if (!OVRef.current) {
-        console.warn('OpenVidu instance disposed before publisher init. Abort.');
+        console.warn('[VC] OV disposed before publisher init. Abort.');
         return;
       }
 
@@ -182,7 +177,6 @@ export default function VideoConference({
       console.log('[VC] C. publisher created', publisher.stream?.streamId);
 
       if (abortRef.current) {
-        // 퍼블리셔 만들고 나서도 언마운트되었으면 정리
         try {
           publisher?.stream?.dispose?.();
         } catch {}
@@ -190,8 +184,9 @@ export default function VideoConference({
       }
 
       await session.publish(publisher);
-      console.log('[VC] D. published & ready', session.sessionId);
+      console.log('[VC] D. published', session.sessionId);
 
+      // 6) 현재 비디오 디바이스 세팅
       const devices = await OVRef.current.getDevices();
       const videoDevices = devices.filter((d: any) => d.kind === 'videoinput');
       const currentVideoDeviceId = publisher
@@ -208,11 +203,7 @@ export default function VideoConference({
         publisher,
       }));
     } catch (error: any) {
-      console.log(
-        'There was an error connecting to the session:',
-        error?.code,
-        error?.message || error
-      );
+      console.log('[VC] connect error:', error?.code, error?.message || error);
     } finally {
       isJoiningRef.current = false;
     }
@@ -226,16 +217,14 @@ export default function VideoConference({
   const leaveSession = ({ fromUnmount = false }: { fromUnmount?: boolean } = {}) => {
     const mySession = state.session;
     try {
-      if (mySession) {
-        mySession.disconnect();
-      }
+      if (mySession) mySession.disconnect();
     } catch (e) {
-      console.warn('leaveSession disconnect error:', e);
+      console.warn('[VC] leaveSession disconnect error:', e);
     }
 
-    // 세션 레퍼런스만 정리 (OVRef는 null로 만들지 않음: StrictMode/재조인 대비)
+    // 세션 레퍼런스만 정리 (OVRef는 null로 만들지 않음: 재조인 대비)
     setState({
-      mySessionId: (videoSessionId || videoRoomId?.toString() || '').toString(),
+      mySessionId: (videoSessionId || String(videoRoomId) || '').toString(),
       myUserName: userInfo?.nickname || 'Participant' + Math.floor(Math.random() * 100),
       session: undefined,
       subscribers: [],
@@ -244,7 +233,6 @@ export default function VideoConference({
     });
 
     if (!fromUnmount) {
-      // 사용자가 "나가기"를 눌렀을 때만 UI 닫기/콜백 호출
       closeVideoChat();
       onClose?.();
     }
@@ -282,7 +270,7 @@ export default function VideoConference({
         }
       }
     } catch (e) {
-      console.error(e);
+      console.error('[VC] switchCamera error', e);
     }
   };
 
@@ -302,7 +290,7 @@ export default function VideoConference({
             </div>
             <div className="flex items-center space-x-3">
               <button
-                className="px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700 transition-colors text-sm"
+                className="px-4 py-2 bg.green-600 text-white rounded-md hover:bg-green-700 transition-colors text-sm"
                 onClick={switchCamera}
               >
                 카메라 전환
@@ -364,24 +352,24 @@ export default function VideoConference({
    * 토큰 발급 로직 (서버 연동)
    * --------------------------- */
   async function getToken() {
-    // 세션ID 로직: store에 있으면 그것 사용
-    const sessionId = await createSession(state.mySessionId);
+    // 이미 저장된 세션ID가 있으면 새 세션 생성하지 않고 곧바로 사용
+    const sessionId = videoSessionId || state.mySessionId;
+    if (!sessionId) {
+      // 정말로 세션ID가 없다면 그때만 생성 시도
+      const created = await createSession();
+      return await createToken(created);
+    }
     return await createToken(sessionId);
   }
 
-  async function createSession(_sessionId: string) {
-    if (videoSessionId) {
-      console.log('기존 세션ID 사용:', videoSessionId);
-      return videoSessionId;
-    }
-
+  async function createSession() {
     const response = await axios.post(
       'https://i13e202.p.ssafy.io/be/api/sessions',
       { videoRoomId },
       { headers: { 'Content-Type': 'application/json' } }
     );
-    console.log('세션발급 성공!:', response.data);
-    return response.data; // sessionId
+    console.log('[VC] 세션발급 성공:', response.data);
+    return response.data as string; // sessionId
   }
 
   async function createToken(sessionId: string) {
@@ -390,7 +378,7 @@ export default function VideoConference({
       {},
       { headers: { 'Content-Type': 'application/json' } }
     );
-    console.log('토큰발급 성공!:', response.data);
-    return response.data; // token
+    console.log('[VC] 토큰발급 성공:', response.data);
+    return response.data as string; // token
   }
 }
