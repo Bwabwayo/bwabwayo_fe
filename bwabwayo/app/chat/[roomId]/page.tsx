@@ -113,7 +113,7 @@ export default function ChatRoomPage() {
       {/* 버튼 클릭하면 바로 VideoConference 컴포넌트 렌더 */}
       {isVideoChatOpen && (
         <VideoConference
-          videoRoomId={videoRoomId || 17}
+          videoRoomId={videoRoomId || 1}
           onClose={closeVideoChat}
         />
       )}

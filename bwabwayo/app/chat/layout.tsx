@@ -143,9 +143,6 @@ export default function ChatLayout({ children }: { children: React.ReactNode }) 
       console.error('채팅방 입장 중 오류:', error);
     }
   }
-
-  // openvidu 임시 세션 ID (기본값)
-  const defaultVideoRoomId = 17;
   
   return (
     <div className="flex h-[600px] bg-white">
