@@ -57,7 +57,8 @@ export default function ChatRoomPage() {
     setCurrentSelectedRoom,
     isConnected,
     stompClient,
-    isConnecting
+    isConnecting,
+    clearMessages
   } = useChatRoomStore()
   const { closePaymentModal } = useModalStore()
   const messagesEndRef = useRef<HTMLDivElement>(null)
@@ -70,7 +71,6 @@ export default function ChatRoomPage() {
   const [isHeaderModalOpen, setIsHeaderModalOpen] = useState(false);
   const [isReportModalOpen, setIsReportModalOpen] = useState(false);
   const [isInitialized, setIsInitialized] = useState(false);
-
 
   const openReservationModal = () => setIsReservationModalOpen(true);
   const closeReservationModal = () => setIsReservationModalOpen(false);
@@ -97,7 +97,6 @@ export default function ChatRoomPage() {
   useEffect(() => {
     const loadRoomList = async () => {
       try {
-        // console.log('📋 채팅방 목록 로드 시작...');
         await getRoomList();
         console.log('✅ 채팅방 목록 로드 완료');
       } catch (error) {
@@ -108,29 +107,30 @@ export default function ChatRoomPage() {
     loadRoomList();
   }, [getRoomList]);
 
-  // roomId가 변경될 때마다 메시지 초기화
+  // roomId가 변경될 때마다 메시지 초기화 (STOMP 연결은 유지)
   useEffect(() => {
-    // console.log('🔄 채팅방 변경 감지:', roomId);
-    const { clearMessages } = useChatRoomStore.getState();
+    console.log('🔄 채팅방 변경 감지:', roomId);
     clearMessages();
     setIsInitialized(false);
-  }, [roomId]);
+  }, [roomId, clearMessages]);
 
   // currentSelectedRoom이 설정되면 해당 채팅방으로 초기화
   useEffect(() => {
     if (currentSelectedRoom && currentSelectedRoom.roomId === roomId && !isInitialized) {
       const initializeChat = async () => {
         try {
-          // console.log('🚀 채팅 초기화 시작...', roomId);
+          console.log('🚀 채팅 초기화 시작...', roomId);
           
-          // 1. 메시지 히스토리 로드
-          await getMessageHistory(roomId)
-
-          // 2. STOMP 연결 (채팅방별 구독)
-          connectStomp(roomId)
+          // 1. STOMP 연결 (이미 연결되어 있으면 재연결하지 않음)
+          if (!isConnected && !isConnecting) {
+            connectStomp(roomId);
+          }
+          
+          // 2. 메시지 히스토리 로드 (STOMP 구독 후)
+          await getMessageHistory(roomId);
           
           setIsInitialized(true);
-          // console.log('✅ 채팅 초기화 완료');
+          console.log('✅ 채팅 초기화 완료');
         } catch (error) {
           console.error('❌ 채팅 초기화 실패:', error)
         }
@@ -138,44 +138,15 @@ export default function ChatRoomPage() {
 
       initializeChat()
     }
-  }, [currentSelectedRoom, roomId, getMessageHistory, connectStomp, isInitialized])
+  }, [currentSelectedRoom, roomId, getMessageHistory, connectStomp, isInitialized, isConnected, isConnecting])
 
-  // STOMP 연결 상태 모니터링
-  useEffect(() => {
-    // console.log('🔌 STOMP 연결 상태:', isConnected);
-    if (isConnected && stompClient) {
-      console.log('✅ STOMP 클라이언트 연결됨');
-    } else if (!isConnected && !isConnecting && roomId) {
-      console.log('🔄 STOMP 연결이 끊어짐, 재연결 시도...');
-      // 연결이 끊어졌을 때 자동 재연결
-      setTimeout(() => {
-        connectStomp(roomId);
-      }, 1000);
-    }
-  }, [isConnected, stompClient, isConnecting, roomId, connectStomp]);
-
-
-  // 1초마다 메시지 히스토리 확인
-  // useEffect(() => {
-  //   if (!isInitialized || !roomId) return;
-    
-  //   const intervalId = setInterval(async () => {
-  //     await getMessageHistory(roomId);
-  //   }, 1000); // 1초마다 확인
-
-  //   return () => {
-  //     clearInterval(intervalId);
-  //   };
-  // }, [isInitialized, roomId, getMessageHistory]);
-
-  // 메시지가 추가될 때마다 스크롤을 맨 아래로 이동 (개선된 버전)
+  // 메시지가 추가될 때마다 스크롤을 맨 아래로 이동
   useEffect(() => {
     if (messages && messages.length > 0 && chatContainerRef.current) {
       const container = chatContainerRef.current;
       const isNearBottom = container.scrollHeight - container.scrollTop - container.clientHeight < 100;
       
       if (isNearBottom) {
-        // 즉시 맨 아래로 스크롤 (부드럽게 하지 않음)
         setTimeout(() => {
           if (chatContainerRef.current) {
             chatContainerRef.current.scrollTop = chatContainerRef.current.scrollHeight;
@@ -188,7 +159,6 @@ export default function ChatRoomPage() {
   // 채팅방 진입 시 즉시 맨 아래로 스크롤
   useEffect(() => {
     if (isInitialized && chatContainerRef.current) {
-      // 채팅방 진입 시 즉시 맨 아래로 스크롤
       setTimeout(() => {
         if (chatContainerRef.current) {
           chatContainerRef.current.scrollTop = chatContainerRef.current.scrollHeight;
@@ -197,15 +167,8 @@ export default function ChatRoomPage() {
     }
   }, [isInitialized]);
 
-
-
-  // 컴포넌트가 언마운트될 때 STOMP 연결을 해제합니다.
-  useEffect(() => {
-    return () => {
-      const { disconnectStomp } = useChatRoomStore.getState()
-      disconnectStomp()
-    }
-  }, [])
+  // SPA 라우팅 시 STOMP 연결 유지 (disconnectStomp 호출 제거)
+  // 컴포넌트 언마운트 시에도 연결을 유지하여 다른 페이지에서도 실시간 메시지 수신 가능
 
   // URL 파라미터에서 현재 사용자 ID 결정
   const getMyUserId = () => {
