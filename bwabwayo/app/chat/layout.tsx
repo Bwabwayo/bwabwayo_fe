@@ -6,13 +6,13 @@ import ChatRoomItem from '@/components/chat/ChatRoomItem'
 import { useChatRoomStore } from '@/stores/chatting/chatRoomStore';
 import VideoConference from '@/components/openvidu/VideoConference';
 
-interface Buyer{
+interface Buyer {
   id: number
   nickname: string
   profileImageUrl: string
 }
 
-interface LastMessage{
+interface LastMessage {
   content: string
   createdAt: string
   isRead: boolean
@@ -22,7 +22,7 @@ interface LastMessage{
   type: string
 }
 
-interface Seller{
+interface Seller {
   avgRating: number
   dealCount: number
   id: number
@@ -31,7 +31,7 @@ interface Seller{
   reviewCount: number
 }
 
-interface Product{
+interface Product {
   canDelivery: boolean
   canDirect: boolean
   canNegotiate: boolean
@@ -58,39 +58,36 @@ interface ChatRoom {
 export default function ChatLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const params = useParams();
-  const { 
-    roomList, 
-    getRoomList, 
-    setCurrentSelectedRoom, 
+  const {
+    roomList,
+    getRoomList,
+    setCurrentSelectedRoom,
     connectStomp,
     disconnectStomp,
     isConnected
   } = useChatRoomStore();
   const [isLoading, setIsLoading] = useState(true);
-  
+
   // URL에서 현재 선택된 roomId 가져오기 
   const currentRoomId = params?.roomId ? Number(params.roomId) : null;
-  
+
   // STOMP 연결 관리 - 레이아웃 마운트 시 연결
   useEffect(() => {
     console.log('🔗 ChatLayout: STOMP 연결 시작');
     connectStomp(); // roomId 없이 연결 (채팅방 목록만 구독)
-    
+
     return () => {
       console.log('🔗 ChatLayout: STOMP 연결 해제');
       disconnectStomp();
     };
   }, []); // 빈 배열로 한 번만 실행
-  
+
   // 현재 선택된 채팅방 정보를 store에 설정
   useEffect(() => {
-    if (currentRoomId && roomList.length > 0) {
-      const selectedRoom = roomList.find(room => room.roomId === currentRoomId);
-      if (selectedRoom) {
-        setCurrentSelectedRoom(selectedRoom);
-      }
-    }
-  }, [currentRoomId, roomList, setCurrentSelectedRoom]);
+    if (!currentRoomId) return;
+    const selected = roomList.find(r => r.roomId === currentRoomId);
+    if (selected) setCurrentSelectedRoom(selected);
+  }, [currentRoomId, roomList]);
 
   // 초기 채팅방 목록 로드 (한 번만)
   useEffect(() => {
@@ -105,7 +102,7 @@ export default function ChatLayout({ children }: { children: React.ReactNode }) 
         setIsLoading(false)
       }
     }
-    
+
     loadInitialRoomList()
   }, []); // 빈 배열로 한 번만 실행
 
@@ -126,7 +123,7 @@ export default function ChatLayout({ children }: { children: React.ReactNode }) 
     try {
       // 선택된 채팅방 정보를 store에 저장
       setCurrentSelectedRoom(chatRoom);
-      
+
       // 기존 채팅방이므로 바로 해당 방으로 이동
       router.push(`/chat/${chatRoom.roomId}?productId=${chatRoom.product.id}`)
     } catch (error) {
@@ -146,18 +143,18 @@ export default function ChatLayout({ children }: { children: React.ReactNode }) 
         {/* 연결 상태 표시 (개발용) */}
         {process.env.NODE_ENV === 'development' && (
           <div className="absolute top-2 right-2 z-20">
-            <div className={`w-3 h-3 rounded-full ${isConnected ? 'bg-green-500' : 'bg-red-500'}`} 
-                 title={isConnected ? 'STOMP 연결됨' : 'STOMP 연결 안됨'} />
+            <div className={`w-3 h-3 rounded-full ${isConnected ? 'bg-green-500' : 'bg-red-500'}`}
+              title={isConnected ? 'STOMP 연결됨' : 'STOMP 연결 안됨'} />
           </div>
         )}
-        
+
         {/* 채팅 목록 컨테이너 */}
         <div className="h-full overflow-y-auto flex flex-col [&::-webkit-scrollbar]:w-[10px] [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-gray-300 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:border-2 [&::-webkit-scrollbar-thumb]:border-transparent [&::-webkit-scrollbar-thumb]:bg-clip-padding [&::-webkit-scrollbar-button]:hidden">
           {/* 헤더 */}
           <div className="min-h-[100px] bg-white flex items-center px-5 sticky top-0 z-10">
             <h1 className="text-2xl font-bold text-black">전체 대화</h1>
           </div>
-          
+
           {/* 채팅 목록 */}
           <div className="flex-1">
             {isLoading ? (
@@ -175,18 +172,16 @@ export default function ChatLayout({ children }: { children: React.ReactNode }) 
                 </div>
               </div>
             ) : (
-              roomList
+              [...roomList]
                 .sort((a, b) => {
-                  // lastMessage가 없는 경우 맨 아래로
                   if (!a.lastMessage && !b.lastMessage) return 0;
                   if (!a.lastMessage) return 1;
                   if (!b.lastMessage) return -1;
-                  
-                  // lastMessage.createdAt 기준으로 최신순 정렬 (내림차순)
-                  return new Date(b.lastMessage.createdAt).getTime() - new Date(a.lastMessage.createdAt).getTime();
+                  return new Date(b.lastMessage.createdAt).getTime()
+                    - new Date(a.lastMessage.createdAt).getTime();
                 })
                 .map((room) => (
-                  <ChatRoomItem 
+                  <ChatRoomItem
                     key={`room-${room.roomId}-${room.lastMessage?.createdAt || 'no-msg'}`} // 키에 lastMessage 시간 포함으로 리렌더링 보장
                     roomData={room}
                     onSelect={handleChatRoomSelect}
