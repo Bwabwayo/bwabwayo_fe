@@ -69,7 +69,7 @@ export default function InquiryDetailModal({
         <div className="p-6">
           {/* Inquiry Details */}
           <div className="mb-6">
-                         <div className="flex items-center justify-between mb-4">
+            <div className="flex items-center justify-between mb-4">
                <h3 className="text-lg font-semibold">{inquiry.title}</h3>
                <span className={`inline-block px-3 py-1 text-sm text-white rounded ${
                  inquiry.reply ? 'bg-green-500' : 'bg-gray-500'

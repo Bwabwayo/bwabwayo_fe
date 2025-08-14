@@ -129,84 +129,85 @@ export default function InquiriesPage() {
 
       {/* Page Title */}
       <h1 className="text-3xl font-bold mb-6">문의내용</h1>
-
-             {/* Search Section */}
-       <div className="bg-gray-50 p-6 rounded-lg mb-6">
-           {/* Search Options */}
-             <div className="grid grid-cols-3 gap-4 text-md">
-               <label className="flex items-center space-x-2 cursor-pointer">
-                 <input 
-                   type="checkbox" 
-                   className="rounded"
-                   checked={filterOptions.전체}
-                   onChange={() => handleFilterChange('전체')}
-                 />
-                 <span>전체</span>
-               </label>
-               <label className="flex items-center space-x-2 cursor-pointer">
-                 <input 
-                   type="checkbox" 
-                   className="rounded"
-                   checked={filterOptions.답변대기}
-                   onChange={() => handleFilterChange('답변대기')}
-                 />
-                 <span>답변대기</span>
-               </label>
-               <label className="flex items-center space-x-2 cursor-pointer">
-                 <input 
-                   type="checkbox" 
-                   className="rounded"
-                   checked={filterOptions.답변완료}
-                   onChange={() => handleFilterChange('답변완료')}
-                 />
-                 <span>답변완료</span>
-               </label>
+          {/* Search Section */}
+          <div className="flex gap-4 text-md justify-start mb-4 ml-1">
+            <label className="flex items-center space-x-2 cursor-pointer">
+              <input 
+                type="checkbox" 
+                className="rounded"
+                checked={filterOptions.전체}
+                onChange={() => handleFilterChange('전체')}
+              />
+              <span>전체</span>
+            </label>
+            <label className="flex items-center space-x-2 cursor-pointer">
+              <input 
+                type="checkbox" 
+                className="rounded"
+                checked={filterOptions.답변대기}
+                onChange={() => handleFilterChange('답변대기')}
+              />
+              <span>답변대기</span>
+            </label>
+            <label className="flex items-center space-x-2 cursor-pointer">
+              <input 
+                type="checkbox" 
+                className="rounded"
+                checked={filterOptions.답변완료}
+                onChange={() => handleFilterChange('답변완료')}
+              />
+              <span>답변완료</span>
+            </label>
          </div>
-       </div>
 
       {/* Data Table */}
-       <div className="bg-white border rounded-lg">
-         <div className="p-4 border-b">
-           <div className="text-sm text-gray-600">전체 {filteredAndSortedInquiries.length}건</div>
+       <div className="bg-white border-2 rounded-lg">
+         <div className="p-4 border-b-2">
+           <div className="text-sm">전체 {filteredAndSortedInquiries.length}건</div>
          </div>
         
         <div className="overflow-x-auto">
           <table className="w-full">
             <thead className="bg-gray-50">
               <tr>
-                <th className="px-4 py-3 text-left text-sm font-medium text-gray-600">번호</th>
-                <th className="px-4 py-3 text-left text-sm font-medium text-gray-600">제목</th>
-                <th className="px-4 py-3 text-left text-sm font-medium text-gray-600">상태</th>
-                <th className="px-4 py-3 text-left text-sm font-medium text-gray-600">작성자</th>
-                <th className="px-4 py-3 text-left text-sm font-medium text-gray-600">작성일</th>
-                <th className="px-4 py-3 text-left text-sm font-medium text-gray-600">상세보기</th>
+                <th className="px-4 py-3 text-center text-sm text-black">작성자</th>
+                <th className="px-4 py-3 text-center text-sm text-black">제목</th>
+                <th className="px-4 py-3 text-center text-sm text-black">상태</th>
+                <th className="px-4 py-3 text-center text-sm text-black">상세보기</th>
+                <th className="px-4 py-3 text-center text-sm text-black">작성일</th>
+                <th className="px-4 py-3 text-center text-sm text-black">번호</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-200">
-               { filteredAndSortedInquiries.map((row: any) => (
-                <tr key={row.id} className="hover:bg-gray-50">
-                  <td className="px-4 py-3 text-md text-gray-900">{row.id}</td>
-                  <td className="px-4 py-3 text-md text-gray-900">{row.title}</td>
-                                     <td className="px-4 py-3">
+              <tbody className="divide-y divide-gray-200">
+                { filteredAndSortedInquiries.map((row: any) => (
+                 <tr key={row.id} className={`${row.reply ? 'bg-gray-100' : 'hover:bg-gray-50'}`}>
+                   <td className={`px-4 py-3 text-md text-center ${row.reply ? 'text-gray-500' : 'text-gray-900'}`}>{row.name || row.userName}</td>
+                   <td className={`px-4 py-3 text-md text-center ${row.reply ? 'text-gray-500' : 'text-gray-900'}`}>{row.title}</td>
+                   <td className="px-4 py-3 text-center">
                      <span className={`inline-block px-2 py-1 text-sm text-white rounded ${
                        row.reply ? 'bg-green-500' : 'bg-gray-500'
                      }`}>
                        {row.reply ? '답변완료' : '답변대기'}
                      </span>
                    </td>
-                  <td className="px-4 py-3 text-md text-gray-900">{row.name || row.userName}</td>
-                  <td className="px-4 py-3 text-md text-gray-900">{formatDate(row.date || row.createdAt)}</td>
-                  <td className="px-4 py-3">
-                     <button 
-                       onClick={() => handleOpenModal(row)}
-                       className="px-3 py-1 bg-[#FFAE00] text-sm rounded border-2 border-black hover:bg-[#FF9500] cursor-pointer"
-                     >
-                       <span>상세보기</span>
-                     </button>
-                   </td>
-                </tr>
+                   <td className="px-4 py-3 text-center">
+                      <button 
+                        onClick={() => !row.reply && handleOpenModal(row)}
+                        disabled={row.reply}
+                        className={`px-3 py-1 text-sm rounded border-2 border-black ${
+                          row.reply 
+                          ? 'bg-gray-300 text-gray-500 cursor-not-allowed' 
+                          : 'bg-[#FCE94F] hover:bg-[#FCE94F] cursor-pointer'
+                         }`}
+                      >
+                        <span>{row.reply ? '답변완료' : '답변하기'}</span>
+                      </button>
+                    </td>
+                   <td className={`px-4 py-3 text-sm text-center ${row.reply ? 'text-gray-500' : 'text-gray-900'}`}>{formatDate(row.date || row.createdAt)}</td>
+                   <td className={`px-4 py-3 text-md text-center ${row.reply ? 'text-gray-500' : 'text-gray-900'}`}>{row.id}</td>
+                 </tr>
 
-              ))}
+               ))}
             </tbody>
           </table>
         </div>

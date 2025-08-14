@@ -68,15 +68,13 @@ export default function AdminLayout({
 
         <div className="flex">
           {/* Left Sidebar */}
-          <aside className="w-64 bg-gray-800 min-h-screen">
-            <div className="p-4">
-              {/* 대분류: 고객지원 */}
-              <div className="text-white font-semibold text-lg mb-2"><Link href="/admin">홈</Link></div>
-              <div className="text-white font-semibold text-lg mb-2">고객지원</div>
-              <div className="text-gray-300 text-md mb-2">
-                <Link href="/admin/inquiries" className="block p-2 hover:">문의내용</Link>
-                <Link href="/admin/reports" className="block p-2 hover:">신고내용</Link>
-              </div>
+          <aside className="w-64 bg-gray-800 min-h-screen p-6">
+            {/* 대분류: 고객지원 */}
+            <div className="text-white font-semibold text-lg mb-2"><Link href="/admin">홈</Link></div>
+            <div className="text-white font-semibold text-lg mb-2">고객지원</div>
+            <div className="text-gray-300 text-md mb-2">
+              <Link href="/admin/inquiries" className="block p-2 hover:">문의내용</Link>
+              <Link href="/admin/reports" className="block p-2 hover:">신고내용</Link>
             </div>
           </aside>
 
