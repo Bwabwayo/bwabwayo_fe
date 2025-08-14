@@ -239,7 +239,7 @@ function SearchResultComponent() {
                             <td className="w-36 bg-gray-50 p-4">
                                 <h3 className="text-lg font-normal text-black">가격</h3>
                             </td>
-                            <td className="p-4 flex justify-center gap-6 items-center">
+                            <td className="p-4 flex justify-start gap-6 items-center">
                                 <div className="flex items-center gap-2">
                                     <input type="text" placeholder="최소 가격" value={minPrice} onChange={(e) => setMinPrice(formatNumber(e.target.value))} className="w-36 px-3 py-2 border border-gray-200 rounded-sm text-md text-black focus:outline-none focus:border-[#000000]"/>
                                     <span>~</span>
@@ -265,20 +265,20 @@ function SearchResultComponent() {
                 {loading ? ( <div className="text-center py-8">로딩 중...</div> ) 
                 : error ? ( <div className="text-center text-red-500 py-8">에러: {error}</div> ) 
                 : products.length > 0 ? (
-                    <>
-                        <ul className="grid grid-cols-4 gap-8 gap-y-12 items-stretch">
-                            {products.map((item: ProductWithSeller) => (
-                                <li key={item.product.id}>
-                                    <ProductCard item={transformToProductCardData(item)} />
-                                </li>
-                            ))}
-                        </ul>
-                        <Pagination
-                            currentPage={currentPage}
-                            totalPages={totalPages}
-                            onPageChange={handlePageChange}
-                        />
-                    </>
+                <>
+                <ul className="grid grid-cols-4 gap-8 gap-y-12 items-stretch">
+                    {products.map((item: ProductWithSeller) => (
+                        <li key={item.product.id}>
+                            <ProductCard item={transformToProductCardData(item)} />
+                        </li>
+                    ))}
+                </ul>
+                <Pagination
+                    currentPage={currentPage}
+                    totalPages={totalPages}
+                    onPageChange={handlePageChange}
+                />
+                </>
                 ) : (
                     <div className="text-center text-gray-500 py-20">검색 결과가 없습니다.</div>
                 )}
