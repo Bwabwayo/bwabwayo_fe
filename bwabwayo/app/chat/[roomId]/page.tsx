@@ -1,7 +1,6 @@
 'use client'
 
 import ChatModal from '@/components/chat/ChatModal'
-import MessageList from '@/components/chat/MessageList'
 import { useEffect, useRef, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { useChatRoomStore } from '@/stores/chatting/chatRoomStore'
@@ -62,6 +61,7 @@ export default function ChatRoomPage() {
     clearMessages
   } = useChatRoomStore()
   const { closePaymentModal } = useModalStore()
+  const messagesEndRef = useRef<HTMLDivElement>(null)
   const chatContainerRef = useRef<HTMLDivElement>(null)
 
   // 전역 채팅방 정보 가져오기
@@ -71,6 +71,7 @@ export default function ChatRoomPage() {
   const [isHeaderModalOpen, setIsHeaderModalOpen] = useState(false);
   const [isReportModalOpen, setIsReportModalOpen] = useState(false);
   const [isInitialized, setIsInitialized] = useState(false);
+  const [connectionAttempts, setConnectionAttempts] = useState(0);
 
   const openReservationModal = () => setIsReservationModalOpen(true);
   const closeReservationModal = () => setIsReservationModalOpen(false);
@@ -107,11 +108,12 @@ export default function ChatRoomPage() {
     loadRoomList();
   }, [getRoomList]);
 
-  // roomId가 변경될 때마다 메시지 초기화 (STOMP 연결은 유지)
+  // roomId가 변경될 때마다 메시지 초기화
   useEffect(() => {
     console.log('🔄 채팅방 변경 감지:', roomId);
     clearMessages();
     setIsInitialized(false);
+    setConnectionAttempts(0);
   }, [roomId, clearMessages]);
 
   // currentSelectedRoom이 설정되면 해당 채팅방으로 초기화
@@ -121,27 +123,75 @@ export default function ChatRoomPage() {
         try {
           console.log('🚀 채팅 초기화 시작...', roomId);
           
-          // 1. STOMP 연결 (이미 연결되어 있으면 재연결하지 않음)
-          if (!isConnected && !isConnecting) {
-            connectStomp(roomId);
-          }
-          
-          // 2. 메시지 히스토리 로드 (STOMP 구독 후)
-          await getMessageHistory(roomId);
+          // 1. 메시지 히스토리 로드
+          await getMessageHistory(roomId)
+
+          // 2. STOMP 연결 (채팅방별 구독)
+          await connectStomp(roomId)
           
           setIsInitialized(true);
+          setConnectionAttempts(0);
           console.log('✅ 채팅 초기화 완료');
         } catch (error) {
           console.error('❌ 채팅 초기화 실패:', error)
+          setConnectionAttempts(prev => prev + 1);
         }
       }
 
       initializeChat()
     }
-  }, [currentSelectedRoom, roomId, getMessageHistory, connectStomp, isInitialized, isConnected, isConnecting])
+  }, [currentSelectedRoom, roomId, getMessageHistory, connectStomp, isInitialized])
 
-  // SPA 라우팅 시 STOMP 연결 유지 (disconnectStomp 호출 제거)
-  // 컴포넌트 언마운트 시에도 연결을 유지하여 다른 페이지에서도 실시간 메시지 수신 가능
+  // STOMP 연결 상태 모니터링 및 자동 재연결
+  useEffect(() => {
+    if (isConnected && stompClient) {
+      console.log('✅ STOMP 클라이언트 연결됨');
+      setConnectionAttempts(0);
+    } else if (!isConnected && !isConnecting && roomId && isInitialized && connectionAttempts < 3) {
+      console.log('🔄 STOMP 연결이 끊어짐, 재연결 시도...', connectionAttempts + 1);
+      // 연결이 끊어졌을 때 자동 재연결 (최대 3회)
+      setTimeout(() => {
+        connectStomp(roomId);
+      }, 2000 * (connectionAttempts + 1)); // 지수 백오프
+    }
+  }, [isConnected, stompClient, isConnecting, roomId, connectStomp, isInitialized, connectionAttempts]);
+
+  // 메시지가 추가될 때마다 스크롤을 맨 아래로 이동 (개선된 버전)
+  useEffect(() => {
+    if (messages && messages.length > 0 && chatContainerRef.current) {
+      const container = chatContainerRef.current;
+      const isNearBottom = container.scrollHeight - container.scrollTop - container.clientHeight < 100;
+      
+      if (isNearBottom) {
+        // 즉시 맨 아래로 스크롤 (부드럽게 하지 않음)
+        setTimeout(() => {
+          if (chatContainerRef.current) {
+            chatContainerRef.current.scrollTop = chatContainerRef.current.scrollHeight;
+          }
+        }, 10);
+      }
+    }
+  }, [messages]);
+
+  // 채팅방 진입 시 즉시 맨 아래로 스크롤
+  useEffect(() => {
+    if (isInitialized && chatContainerRef.current) {
+      // 채팅방 진입 시 즉시 맨 아래로 스크롤
+      setTimeout(() => {
+        if (chatContainerRef.current) {
+          chatContainerRef.current.scrollTop = chatContainerRef.current.scrollHeight;
+        }
+      }, 100);
+    }
+  }, [isInitialized]);
+
+  // 컴포넌트가 언마운트될 때 STOMP 연결을 해제합니다.
+  useEffect(() => {
+    return () => {
+      const { disconnectStomp } = useChatRoomStore.getState()
+      disconnectStomp()
+    }
+  }, [])
 
   // URL 파라미터에서 현재 사용자 ID 결정
   const getMyUserId = () => {
@@ -265,12 +315,100 @@ export default function ChatRoomPage() {
           )}
         </div>
 
-        {/* 메시지 리스트 컴포넌트 */}
-        <MessageList 
-          messages={messages} 
-          myUserId={myUserId} 
-          isInitialized={isInitialized} 
-        />
+        {!messages || messages.length === 0 || !messages.every(msg => msg && typeof msg === 'object') ? (
+          <div className="text-center text-gray-500 py-8">
+            <p>아직 메시지가 없습니다.</p>
+            <p className="text-md mt-10">첫 번째 메시지를 보내보세요!</p>
+          </div>
+        ) : (
+          <>
+            {messages && messages
+              .filter(message => message && typeof message === 'object')
+              .sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()) // 시간순 정렬
+              .map((message, index) => {
+              // IMAGE 타입 메시지 처리
+              if (message.type === "IMAGE") {
+                // 내가 보낸 메시지인지 판단 (senderId와 내 사용자 ID 비교)
+                const isMine = String(message.senderId) === String(myUserId);
+                
+                return (
+                  <div
+                    key={`${message.type}-${index}-${message.createdAt}`}
+                    className={`mb-4 flex items-end gap-2 ${isMine ? 'justify-end' : 'justify-start'}`}
+                  >
+                    <div className={`max-w-xs lg:max-w-md ${isMine ? 'order-2' : 'order-1'}`}>
+                      <AllModals message={message} type={message.type} />
+                    </div>
+                    <div className={`text-sm text-[#666666] ${isMine ? 'order-1' : 'order-2'}`}>
+                      {new Date(message.createdAt).toLocaleTimeString('ko-KR', {
+                        hour: 'numeric',
+                        minute: '2-digit',
+                        hour12: true
+                      })}
+                    </div>
+                  </div>
+                );
+              }
+
+              // 기타 공지글인 경우 즉시 표시 (myUserId 확인 불필요)
+              if (message.type != "TEXT") {
+                return (
+                  <div
+                    key={`${message.type}-${index}-${message.createdAt}`}
+                    className="w-full flex justify-center my-6"  // ← 가운데 정렬, 위아래 마진
+                  >
+                    <AllModals message={message} type={message.type} />
+                  </div>
+                );
+              }
+
+              // 일반 텍스트 메시지인 경우 myUserId 확인 후 표시
+              if (!myUserId) {
+                return (
+                  <div
+                    key={`loading-${index}`}
+                    className="mb-4 flex items-end gap-2 justify-start"
+                  >
+                    <div className="max-w-xs lg:max-w-md px-4 py-2 rounded-full bg-gray-200 animate-pulse">
+                      <div className="text-md text-transparent">메시지를 불러오는 중...</div>
+                    </div>
+                  </div>
+                );
+              }
+
+              // 내가 보낸 메시지인지 판단 (senderId와 내 사용자 ID 비교)
+              const isMine = String(message.senderId) === String(myUserId)
+
+              // 일반 메시지
+              return (
+                <div
+                  key={`${message.senderId}-${index}-${message.createdAt}`}
+                  className={`mb-4 flex items-end gap-2 justify-start ${isMine ? 'flex-row-reverse' : ''}`}
+                >
+                  <div
+                    className={`max-w-xs lg:max-w-md px-4 py-2 rounded-full ${isMine
+                        ? 'bg-[#FFAE00] text-white py-4 px-5'
+                        : 'bg-[#979CA4] text-white py-4 px-5'
+                      }`}
+                  >
+                    <div className="text-md">{message.content}</div>
+                  </div>
+                  <div className={`text-sm text-[#666666]`}>
+                    {new Date(message.createdAt).toLocaleTimeString('ko-KR', {
+                      hour: 'numeric',
+                      minute: '2-digit',
+                      hour12: true
+                    })}
+
+                  </div>
+                </div>
+              )
+            })}
+          </>
+        )}
+
+        {/* 스크롤을 위한 빈 div */}
+        <div ref={messagesEndRef} />
       </div>
 
       {/* 예약 모달 조건부 렌더링 */}
