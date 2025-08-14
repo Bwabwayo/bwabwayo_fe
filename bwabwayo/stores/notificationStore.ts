@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { useAuthStore } from './auth/authStore';
 import { registerRefreshCallback, unregisterRefreshCallback } from './auth/authStore';
+import { EventSourcePolyfill } from 'event-source-polyfill';
 
 export interface Notification {
     id: number;
@@ -24,9 +25,14 @@ interface NotificationStore {
     unreadCount: number;
     isLoading: boolean;
     isPolling: boolean;
+    isSSEConnected: boolean;
+    useSSE: boolean;
     fetchNotifications: () => Promise<void>;
     startPolling: (interval?: number) => void;
     stopPolling: () => void;
+    startSSE: () => void;
+    stopSSE: () => void;
+    toggleNotificationMethod: () => void;
     markAsRead: (id: number) => void;
     clearAll: () => void;
     setUnreadCount: (count: number) => void;
@@ -34,14 +40,17 @@ interface NotificationStore {
 
 export const useNotificationStore = create<NotificationStore>((set, get) => {
     let pollingInterval: NodeJS.Timeout | null = null;
-    let currentInterval: number = 1500 // 현재 폴링 간격 저장
+    let currentInterval: number = 1500; // 현재 폴링 간격 저장
+    let eventSource: EventSourcePolyfill | null = null;
     
-    // 토큰 갱신 성공 시 폴링 재시작 콜백
-    const restartPollingCallback = () => {
-        const { isPolling } = get();
-        if (isPolling) {
+    // 토큰 갱신 성공 시 알림 방식에 따라 재시작 콜백
+    const restartNotificationCallback = () => {
+        const { isPolling, isSSEConnected, useSSE } = get();
+        if (useSSE && isSSEConnected) {
+            console.log('🔄 토큰 갱신 성공, SSE 재연결');
+            get().startSSE();
+        } else if (!useSSE && isPolling) {
             console.log('🔄 토큰 갱신 성공, 알림 폴링 재시작');
-            // 현재 폴링 간격으로 재시작
             get().startPolling(currentInterval);
         }
     };
@@ -51,6 +60,8 @@ export const useNotificationStore = create<NotificationStore>((set, get) => {
         unreadCount: 0,
         isLoading: false,
         isPolling: false,
+        isSSEConnected: false,
+        useSSE: false, // 기본값은 폴링
         
         fetchNotifications: async () => {
             try {
@@ -67,18 +78,28 @@ export const useNotificationStore = create<NotificationStore>((set, get) => {
                         unreadCount: totalUnread
                     });
                 } else if (response.status === 401) {
-                    console.log('❌ 토큰이 만료되어 폴링을 중지합니다.');
-                    get().stopPolling();
+                    console.log('❌ 토큰이 만료되어 알림 수신을 중지합니다.');
+                    if (get().useSSE) {
+                        get().stopSSE();
+                    } else {
+                        get().stopPolling();
+                    }
                 }
             } catch (error) {
                 console.error('Failed to fetch notifications:', error);
-                // 에러 발생 시에도 폴링은 계속 유지 (토큰 갱신 후 재시도)
+                // 에러 발생 시에도 연결은 계속 유지 (토큰 갱신 후 재시도)
             } finally {
                 set({ isLoading: false });
             }
         },
         
         startPolling: (interval: number = 1500) => {
+            // SSE가 활성화되어 있으면 폴링을 시작하지 않음
+            if (get().useSSE) {
+                console.log('⚠️ SSE가 활성화되어 있어 폴링을 시작하지 않습니다.');
+                return;
+            }
+            
             // 기존 폴링 중지
             if (pollingInterval) {
                 clearInterval(pollingInterval);
@@ -100,7 +121,7 @@ export const useNotificationStore = create<NotificationStore>((set, get) => {
             set({ isPolling: true });
             
             // 토큰 갱신 콜백 등록 (폴링 시작 시에만)
-            registerRefreshCallback(restartPollingCallback);
+            registerRefreshCallback(restartNotificationCallback);
         },
         
         stopPolling: () => {
@@ -111,7 +132,107 @@ export const useNotificationStore = create<NotificationStore>((set, get) => {
             set({ isPolling: false });
             
             // 폴링 중지 시 콜백 제거
-            unregisterRefreshCallback(restartPollingCallback);
+            unregisterRefreshCallback(restartNotificationCallback);
+        },
+        
+        startSSE: () => {
+            // 폴링이 활성화되어 있으면 SSE를 시작하지 않음
+            if (!get().useSSE) {
+                console.log('⚠️ 폴링이 활성화되어 있어 SSE를 시작하지 않습니다.');
+                return;
+            }
+            
+            // 기존 SSE 연결 종료
+            if (eventSource) {
+                eventSource.close();
+            }
+            
+            // 기존 폴링 중지
+            if (pollingInterval) {
+                clearInterval(pollingInterval);
+                pollingInterval = null;
+            }
+            
+            const token = useAuthStore.getState().getToken();
+            if (!token) {
+                console.log('❌ 토큰이 없어 SSE를 시작할 수 없습니다.');
+                return;
+            }
+            
+            console.log('🔌 SSE 연결 시작');
+            
+            try {
+                eventSource = new EventSourcePolyfill('https://i13e202.p.ssafy.io/be/api/notifications/stream', {
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    }
+                });
+                
+                eventSource.onopen = () => {
+                    console.log('✅ SSE 연결 성공');
+                    set({ isSSEConnected: true, isPolling: false });
+                };
+                
+                eventSource.onmessage = (event) => {
+                    console.log('📨 SSE 메시지 수신:', event);
+                    // 일반 메시지 처리
+                };
+                
+                eventSource.addEventListener('notification', (event) => {
+                    console.log('🔔 알림 이벤트 수신:', event);
+                    // notification 이벤트 수신 시 알림 목록 새로고침
+                    get().fetchNotifications();
+                });
+                
+                eventSource.onerror = (error) => {
+                    console.error('❌ SSE 연결 오류:', error);
+                    set({ isSSEConnected: false });
+                    
+                    // 에러 발생 시 폴링으로 폴백
+                    console.log('🔄 SSE 오류로 폴링으로 전환');
+                    get().startPolling(3000); // 3초 간격으로 폴링
+                };
+                
+                // 토큰 갱신 콜백 등록
+                registerRefreshCallback(restartNotificationCallback);
+                
+            } catch (error) {
+                console.error('❌ SSE 연결 실패:', error);
+                set({ isSSEConnected: false });
+                
+                // SSE 실패 시 폴링으로 폴백
+                console.log('🔄 SSE 실패로 폴링으로 전환');
+                get().startPolling(3000);
+            }
+        },
+        
+        stopSSE: () => {
+            if (eventSource) {
+                eventSource.close();
+                eventSource = null;
+            }
+            set({ isSSEConnected: false });
+            
+            // SSE 중지 시 콜백 제거
+            unregisterRefreshCallback(restartNotificationCallback);
+        },
+        
+        toggleNotificationMethod: () => {
+            const currentUseSSE = get().useSSE;
+            const newUseSSE = !currentUseSSE;
+            
+            set({ useSSE: newUseSSE });
+            
+            if (newUseSSE) {
+                // SSE로 전환
+                get().stopPolling();
+                get().startSSE();
+            } else {
+                // 폴링으로 전환
+                get().stopSSE();
+                get().startPolling(currentInterval);
+            }
         },
         
         markAsRead: (id) => set((state) => {
