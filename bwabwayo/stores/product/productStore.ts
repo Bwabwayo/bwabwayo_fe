@@ -377,7 +377,7 @@ export const useProductStore = create<ProductStore>((set, get) => ({
   getSimilarProducts: async (title: string) => {
     set({ loading: true, error: null })
     try {
-      const response = await useAuthStore.getState().authenticatedFetch(`${baseUrl}/products?keyword=${title}&sortBy=related`)
+      const response = await useAuthStore.getState().authenticatedFetch(`${baseUrl}/products?keyword=${title}&sortBy=related&size=5`)
       const data = await response.json()
       // console.log('유사 상품 조회:', data.result)
       set({ similarProducts: data.result, loading: false })
