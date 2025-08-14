@@ -10,6 +10,7 @@ import { useNotificationStore } from '@/stores/notificationStore';
 import Category from '@/components/Category';
 import NewCategory from '@/components/NewCategory';
 import NotificationDropdown from './NotificationDropdown';
+import { EventSourcePolyfill } from "event-source-polyfill";
 
 
 // 새로운 카테고리
