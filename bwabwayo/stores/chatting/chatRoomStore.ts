@@ -201,7 +201,9 @@ export const useChatRoomStore = create<ChatRoomStore>((set, get) => ({
         const serverUrl = 'https://i13e202.p.ssafy.io/be/ws-stomp'
    
         // 실제 사용자 토큰 사용
-        const accessToken = localStorage.getItem('accessToken')
+        const accessToken = 'eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzM4NCJ9.eyJzdWIiOiI0Mzc1NDYxNTI2Iiwicm9sZSI6IlVTRVIiLCJ0b2tlblR5cGUiOiJhY2Nlc3MiLCJpYXQiOjE3NTQ1NTY1OTYsImV4cCI6MzMyNzk3MzczOTZ9.LK3Z3kzpCDmbjyGO9-thdDbwl293_Y3G5ePAtDn6xZ6n6Xy2aYKJgGhTBk-Z9LFM'
+        //const accessToken = localStorage.getItem('accessToken')
+        
         
         if (!accessToken) {
             console.error('❌ STOMP: 액세스 토큰이 없습니다.');
@@ -304,6 +306,7 @@ export const useChatRoomStore = create<ChatRoomStore>((set, get) => ({
                     });
                     
                     console.log('✅ 채팅방 구독 완료:', subscription1, subscription2);
+                    //client.activate();
                 }
             }
             

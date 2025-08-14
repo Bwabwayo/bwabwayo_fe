@@ -11,7 +11,18 @@ import ReservationModal from '@/components/chat/ReservationModal'
 import { ReportModal } from '@/components/chat/modals/ReportModal'
 import Link from 'next/link'
 
-// 전역에서 사용할 채팅방 정보 가져오는 함수 (AllModals.tsx와 동일)
+// normalizeDate를 페이지에도 복사 (혹은 별도 유틸로 분리)
+const normalizeDate = (value: any): Date => {
+  if (!value) return new Date();
+  if (value instanceof Date) return value;
+  let s = String(value);
+  s = s.replace(/(\.\d{3})\d+/, '$1');
+  if (!/[zZ]|[+\-]\d{2}:\d{2}$/.test(s)) s += 'Z';
+  const d = new Date(s);
+  return isNaN(d.getTime()) ? new Date() : d;
+};
+
+// 전역에서 사용할 채팅방 정보 가져오는 함수
 const useChatRoomInfo = () => {
   const { currentSelectedRoom } = useChatRoomStore();
 
@@ -47,37 +58,30 @@ export default function ChatRoomPage() {
   const router = useRouter()
   const roomId = Number(params.roomId)
 
-  const { 
-    messages, 
-    getMessageHistory, 
-    connectStomp, 
-    currentSelectedRoom, 
-    sendMessage, 
+  const {
+    messages,
+    getMessageHistory,
+    connectStomp,
+    currentSelectedRoom,
+    sendMessage,
     getRoomList,
     setCurrentSelectedRoom,
     isConnected,
     stompClient,
-    isConnecting
+    isConnecting,
+    disconnectStomp,
   } = useChatRoomStore()
+
   const { closePaymentModal } = useModalStore()
   const messagesEndRef = useRef<HTMLDivElement>(null)
   const chatContainerRef = useRef<HTMLDivElement>(null)
 
-  // 전역 채팅방 정보 가져오기
   const chatInfo = useChatRoomInfo();
 
   const [isReservationModalOpen, setIsReservationModalOpen] = useState(false);
   const [isHeaderModalOpen, setIsHeaderModalOpen] = useState(false);
   const [isReportModalOpen, setIsReportModalOpen] = useState(false);
   const [isInitialized, setIsInitialized] = useState(false);
-
-
-  const openReservationModal = () => setIsReservationModalOpen(true);
-  const closeReservationModal = () => setIsReservationModalOpen(false);
-  const openHeaderModal = () => setIsHeaderModalOpen(true);
-  const closeHeaderModal = () => setIsHeaderModalOpen(false);
-  const openReportModal = () => setIsReportModalOpen(true);
-  const closeReportModal = () => setIsReportModalOpen(false);
 
   const {
     videoRoomId,
@@ -86,96 +90,58 @@ export default function ChatRoomPage() {
     isVideoChatOpen,
   } = useChatRoomStore();
 
-  // 화상 채팅 버튼 클릭 시 openVideoChat 호출
   const handleVideoButtonClick = () => {
-    // 현재 선택된 방 ID를 가져오거나 기본값 사용
-    const roomId = videoRoomId || 17;
-    openVideoChat(roomId);
+    const id = videoRoomId || roomId;
+    openVideoChat(id);
   };
 
-  // 채팅방 목록 로드 및 currentSelectedRoom 설정
+  // 채팅방 목록 로드
   useEffect(() => {
-    const loadRoomList = async () => {
+    (async () => {
       try {
-        // console.log('📋 채팅방 목록 로드 시작...');
         await getRoomList();
-        console.log('✅ 채팅방 목록 로드 완료');
-      } catch (error) {
-        console.error('❌ 채팅방 목록 로드 실패:', error);
+      } catch (e) {
+        console.error(e);
       }
-    };
-
-    loadRoomList();
+    })();
   }, [getRoomList]);
 
-  // roomId가 변경될 때마다 메시지 초기화
+  // 방 바뀔 때 메시지 초기화
   useEffect(() => {
-    // console.log('🔄 채팅방 변경 감지:', roomId);
     const { clearMessages } = useChatRoomStore.getState();
     clearMessages();
     setIsInitialized(false);
   }, [roomId]);
 
-  // currentSelectedRoom이 설정되면 해당 채팅방으로 초기화
+  // 초기화 (히스토리 로드 + 구독 연결)
   useEffect(() => {
     if (currentSelectedRoom && currentSelectedRoom.roomId === roomId && !isInitialized) {
-      const initializeChat = async () => {
+      (async () => {
         try {
-          // console.log('🚀 채팅 초기화 시작...', roomId);
-          
-          // 1. 메시지 히스토리 로드
-          await getMessageHistory(roomId)
-
-          // 2. STOMP 연결 (채팅방별 구독)
-          connectStomp(roomId)
-          
+          await getMessageHistory(roomId);
+          connectStomp(roomId);
           setIsInitialized(true);
-          // console.log('✅ 채팅 초기화 완료');
-        } catch (error) {
-          console.error('❌ 채팅 초기화 실패:', error)
+        } catch (e) {
+          console.error('초기화 실패:', e);
         }
-      }
-
-      initializeChat()
+      })();
     }
-  }, [currentSelectedRoom, roomId, getMessageHistory, connectStomp, isInitialized])
+  }, [currentSelectedRoom, roomId, getMessageHistory, connectStomp, isInitialized]);
 
-  // STOMP 연결 상태 모니터링
+  // STOMP 상태 모니터링: 부드럽게 재시도(자동 재연결과 충돌하지 않게)
   useEffect(() => {
-    // console.log('🔌 STOMP 연결 상태:', isConnected);
-    if (isConnected && stompClient) {
-      console.log('✅ STOMP 클라이언트 연결됨');
-    } else if (!isConnected && !isConnecting && roomId) {
-      console.log('🔄 STOMP 연결이 끊어짐, 재연결 시도...');
-      // 연결이 끊어졌을 때 자동 재연결
-      setTimeout(() => {
-        connectStomp(roomId);
-      }, 1000);
+    if (!isConnected && !isConnecting && roomId) {
+      const t = setTimeout(() => connectStomp(roomId), 1500);
+      return () => clearTimeout(t);
     }
-  }, [isConnected, stompClient, isConnecting, roomId, connectStomp]);
+  }, [isConnected, isConnecting, roomId, connectStomp]);
 
-
-  // 1초마다 메시지 히스토리 확인
-  // useEffect(() => {
-  //   if (!isInitialized || !roomId) return;
-    
-  //   const intervalId = setInterval(async () => {
-  //     await getMessageHistory(roomId);
-  //   }, 1000); // 1초마다 확인
-
-  //   return () => {
-  //     clearInterval(intervalId);
-  //   };
-  // }, [isInitialized, roomId, getMessageHistory]);
-
-  // 메시지가 추가될 때마다 스크롤을 맨 아래로 이동 (개선된 버전)
+  // 메시지 추가 시 스크롤
   useEffect(() => {
     if (messages && messages.length > 0 && chatContainerRef.current) {
-      const container = chatContainerRef.current;
-      const isNearBottom = container.scrollHeight - container.scrollTop - container.clientHeight < 100;
-      
-      if (isNearBottom) {
-        // 즉시 맨 아래로 스크롤 (부드럽게 하지 않음)
+      const c = chatContainerRef.current;
+      const nearBottom = c.scrollHeight - c.scrollTop - c.clientHeight < 100;
+      if (nearBottom) {
         setTimeout(() => {
           if (chatContainerRef.current) {
             chatContainerRef.current.scrollTop = chatContainerRef.current.scrollHeight;
@@ -185,10 +151,9 @@ export default function ChatRoomPage() {
     }
   }, [messages]);
 
-  // 채팅방 진입 시 즉시 맨 아래로 스크롤
+  // 진입 시 맨 아래로
   useEffect(() => {
     if (isInitialized && chatContainerRef.current) {
-      // 채팅방 진입 시 즉시 맨 아래로 스크롤
       setTimeout(() => {
         if (chatContainerRef.current) {
           chatContainerRef.current.scrollTop = chatContainerRef.current.scrollHeight;
@@ -197,30 +162,20 @@ export default function ChatRoomPage() {
     }
   }, [isInitialized]);
 
-
-
-  // 컴포넌트가 언마운트될 때 STOMP 연결을 해제합니다.
+  // 언마운트 시 정리
   useEffect(() => {
     return () => {
-      const { disconnectStomp } = useChatRoomStore.getState()
-      disconnectStomp()
+      disconnectStomp();
     }
-  }, [])
+  }, [disconnectStomp]);
 
-  // URL 파라미터에서 현재 사용자 ID 결정
-  const getMyUserId = () => {
-    return currentSelectedRoom?.userId.toString() || null;
-  }
+  const getMyUserId = () => currentSelectedRoom?.userId.toString() || null;
+  const myUserId = getMyUserId();
 
-  const myUserId = getMyUserId()
-
-  // partner가 seller인지 buyer인지 확인하는 함수
   const getPartnerInfo = () => {
     if (!chatInfo) return null;
-
     const partner = chatInfo.partner;
-    const isPartnerSeller = 'avgRating' in partner; // seller인지 확인
-
+    const isPartnerSeller = 'avgRating' in partner;
     return {
       nickname: partner.nickname,
       profileImageUrl: partner.profileImageUrl,
@@ -233,7 +188,6 @@ export default function ChatRoomPage() {
 
   const partnerInfo = getPartnerInfo();
 
-  // 로딩 상태 처리
   if (!chatInfo || !partnerInfo) {
     return (
       <div className="h-full flex items-center justify-center">
@@ -244,13 +198,11 @@ export default function ChatRoomPage() {
 
   return (
     <div className="h-full flex flex-col justify-between relative overflow-hidden">
-      {/* 채팅방 헤더 */}
+      {/* 헤더 */}
       <div className="absolute top-0 left-0 right-0 bg-white border-b border-gray-200 z-2 flex flex-col px-5 py-4 gap-2">
-        {/* 상품 정보 */}
         <div className="flex items-center justify-between">
           <h1 className="text-2xl mb-1 font-semibold text-black">{partnerInfo.nickname}</h1>
-          {/* 메뉴 버튼 */}
-          <ul className="flex items-center h-5 gap-1 cursor-pointer" onClick={openHeaderModal}>
+          <ul className="flex items-center h-5 gap-1 cursor-pointer" onClick={() => setIsHeaderModalOpen(true)}>
             <li className="w-1 h-1 bg-gray-400 rounded-full"></li>
             <li className="w-1 h-1 bg-gray-400 rounded-full"></li>
             <li className="w-1 h-1 bg-gray-400 rounded-full"></li>
@@ -272,26 +224,22 @@ export default function ChatRoomPage() {
         </div>
       </div>
 
-      {/* 채팅방 헤더 모달 */}
+      {/* 헤더 모달 */}
       {isHeaderModalOpen && (
         <div className="absolute inset-0 z-20">
-          {/* 배경 오버레이 */}
-          <div className="absolute inset-0 bg-black/50" onClick={closeHeaderModal}></div>
-
-          {/* 모달 컨테이너 */}
+          <div className="absolute inset-0 bg-black/50" onClick={() => setIsHeaderModalOpen(false)} />
           <div className="absolute bottom-0 left-0 right-0 bg-white rounded-t-lg">
-            <div className="h-[70px] flex items-center justify-center cursor-pointer hover:bg-gray-50" onClick={() => {
-              console.log('신고하기');
-              closeHeaderModal();
-              openReportModal();
-            }}>
+            <div
+              className="h-[70px] flex items-center justify-center cursor-pointer hover:bg-gray-50"
+              onClick={() => { setIsHeaderModalOpen(false); setIsReportModalOpen(true); }}
+            >
               <span className="text-black font-medium">신고하기</span>
             </div>
           </div>
         </div>
       )}
 
-      {/* 메인 콘텐츠 영역 */}
+      {/* 본문 */}
       <div ref={chatContainerRef} className="chat-container overflow-y-auto p-4 pt-[160px] flex-1">
         <div className="mb-10 flex flex-col gap-2 items-center">
           <div className="w-[100px] h-[100px] bg-gray-200 rounded-full flex items-center justify-center overflow-hidden">
@@ -303,29 +251,21 @@ export default function ChatRoomPage() {
           </div>
           <h1 className="text-[18px] font-bold text-black">{partnerInfo.nickname}</h1>
 
-          {/* 판매자인 경우에만 평점 정보 표시 */}
-          {partnerInfo.isPartnerSeller && (
+          {partnerInfo.isPartnerSeller ? (
             <>
               <div className="flex items-center gap-1 mb-2">
                 <p className="text-sm text-gray-500">
-                  {partnerInfo.avgRating ? partnerInfo.avgRating.toFixed(1) : '신규'}
+                  {partnerInfo.avgRating ? Number(partnerInfo.avgRating).toFixed(1) : '신규'}
                 </p>
                 <img src={`${process.env.NEXT_PUBLIC_PUBLIC_URL}/icon/star-on.svg`} className="pb-1" alt="별점" />
-                <p className="text-sm text-gray-500">
-                  ({partnerInfo.reviewCount || 0})
-                </p>
+                <p className="text-sm text-gray-500">({partnerInfo.reviewCount || 0})</p>
               </div>
               <p className="text-sm text-gray-500">
                 지금까지 {partnerInfo.dealCount || 0}개의 상품을 판매했어요
               </p>
             </>
-          )}
-
-          {/* 구매자인 경우 간단한 정보만 표시 */}
-          {!partnerInfo.isPartnerSeller && (
-            <p className="text-sm text-gray-500">
-              함께 안전한 거래를 진행해요!
-            </p>
+          ) : (
+            <p className="text-sm text-gray-500">함께 안전한 거래를 진행해요!</p>
           )}
         </div>
 
@@ -336,115 +276,80 @@ export default function ChatRoomPage() {
           </div>
         ) : (
           <>
-            {messages && messages
-              .filter(message => message && typeof message === 'object')
-              .sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()) // 시간순 정렬
+            {messages
+              .filter(m => m && typeof m === 'object')
+              .sort((a, b) => normalizeDate(a.createdAt).getTime() - normalizeDate(b.createdAt).getTime())
               .map((message, index) => {
-              // IMAGE 타입 메시지 처리
-              if (message.type === "IMAGE") {
-                // 내가 보낸 메시지인지 판단 (senderId와 내 사용자 ID 비교)
-                const isMine = String(message.senderId) === String(myUserId);
-                
-                return (
-                  <div
-                    key={`${message.type}-${index}-${message.createdAt}`}
-                    className={`mb-4 flex items-end gap-2 ${isMine ? 'justify-end' : 'justify-start'}`}
-                  >
-                    <div className={`max-w-xs lg:max-w-md ${isMine ? 'order-2' : 'order-1'}`}>
+                const d = normalizeDate(message.createdAt);
+                const timeText = isNaN(d.getTime())
+                  ? ''
+                  : d.toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit', hour12: true });
+
+                if (message.type === 'IMAGE') {
+                  const isMine = String(message.senderId) === String(myUserId);
+                  return (
+                    <div key={`${message.type}-${index}-${message.createdAt}`} className={`mb-4 flex items-end gap-2 ${isMine ? 'justify-end' : 'justify-start'}`}>
+                      <div className={`max-w-xs lg:max-w-md ${isMine ? 'order-2' : 'order-1'}`}>
+                        <AllModals message={message} type={message.type} />
+                      </div>
+                      <div className={`text-sm text-[#666666] ${isMine ? 'order-1' : 'order-2'}`}>{timeText}</div>
+                    </div>
+                  )
+                }
+
+                if (message.type !== 'TEXT') {
+                  return (
+                    <div key={`${message.type}-${index}-${message.createdAt}`} className="w-full flex justify-center my-6">
                       <AllModals message={message} type={message.type} />
                     </div>
-                    <div className={`text-sm text-[#666666] ${isMine ? 'order-1' : 'order-2'}`}>
-                      {new Date(message.createdAt).toLocaleTimeString('ko-KR', {
-                        hour: 'numeric',
-                        minute: '2-digit',
-                        hour12: true
-                      })}
+                  )
+                }
+
+                if (!myUserId) {
+                  return (
+                    <div key={`loading-${index}`} className="mb-4 flex items-end gap-2 justify-start">
+                      <div className="max-w-xs lg:max-w-md px-4 py-2 rounded-full bg-gray-200 animate-pulse">
+                        <div className="text-md text-transparent">메시지를 불러오는 중...</div>
+                      </div>
                     </div>
-                  </div>
-                );
-              }
+                  )
+                }
 
-              // 기타 공지글인 경우 즉시 표시 (myUserId 확인 불필요)
-              if (message.type != "TEXT") {
+                const isMine = String(message.senderId) === String(myUserId)
                 return (
-                  <div
-                    key={`${message.type}-${index}-${message.createdAt}`}
-                    className="w-full flex justify-center my-6"  // ← 가운데 정렬, 위아래 마진
-                  >
-                    <AllModals message={message} type={message.type} />
-                  </div>
-                );
-              }
-
-              // 일반 텍스트 메시지인 경우 myUserId 확인 후 표시
-              if (!myUserId) {
-                return (
-                  <div
-                    key={`loading-${index}`}
-                    className="mb-4 flex items-end gap-2 justify-start"
-                  >
-                    <div className="max-w-xs lg:max-w-md px-4 py-2 rounded-full bg-gray-200 animate-pulse">
-                      <div className="text-md text-transparent">메시지를 불러오는 중...</div>
+                  <div key={`${message.senderId}-${index}-${message.createdAt}`} className={`mb-4 flex items-end gap-2 justify-start ${isMine ? 'flex-row-reverse' : ''}`}>
+                    <div className={`max-w-xs lg:max-w-md px-4 py-2 rounded-full ${isMine ? 'bg-[#FFAE00] text-white py-4 px-5' : 'bg-[#979CA4] text-white py-4 px-5'}`}>
+                      <div className="text-md">{message.content}</div>
                     </div>
+                    <div className="text-sm text-[#666666]">{timeText}</div>
                   </div>
-                );
-              }
-
-              // 내가 보낸 메시지인지 판단 (senderId와 내 사용자 ID 비교)
-              const isMine = String(message.senderId) === String(myUserId)
-
-              // 일반 메시지
-              return (
-                <div
-                  key={`${message.senderId}-${index}-${message.createdAt}`}
-                  className={`mb-4 flex items-end gap-2 justify-start ${isMine ? 'flex-row-reverse' : ''}`}
-                >
-                  <div
-                    className={`max-w-xs lg:max-w-md px-4 py-2 rounded-full ${isMine
-                        ? 'bg-[#FFAE00] text-white py-4 px-5'
-                        : 'bg-[#979CA4] text-white py-4 px-5'
-                      }`}
-                  >
-                    <div className="text-md">{message.content}</div>
-                  </div>
-                  <div className={`text-sm text-[#666666]`}>
-                    {new Date(message.createdAt).toLocaleTimeString('ko-KR', {
-                      hour: 'numeric',
-                      minute: '2-digit',
-                      hour12: true
-                    })}
-
-                  </div>
-                </div>
-              )
-            })}
+                )
+              })}
           </>
         )}
 
-        {/* 스크롤을 위한 빈 div */}
         <div ref={messagesEndRef} />
       </div>
 
-      {/* 예약 모달 조건부 렌더링 */}
-       {isReservationModalOpen && <ReservationModal onClose={closeReservationModal} chatRoomId={roomId} />}
+      {/* 예약 모달 */}
+      {isReservationModalOpen && <ReservationModal onClose={() => setIsReservationModalOpen(false)} chatRoomId={roomId} />}
 
-      {/* 신고 모달 조건부 렌더링 */}
-        {isReportModalOpen && (
-          <ReportModal 
-            isOpen={isReportModalOpen} 
-            onClose={closeReportModal} 
-            sellerNickname={partnerInfo.nickname}
-            sellerId={chatInfo.partner.id.toString()}
-          />
-        )}
+      {/* 신고 모달 */}
+      {isReportModalOpen && (
+        <ReportModal
+          isOpen={isReportModalOpen}
+          onClose={() => setIsReportModalOpen(false)}
+          sellerNickname={partnerInfo.nickname}
+          sellerId={(chatInfo.partner as any).id?.toString?.() ?? ''}
+        />
+      )}
 
-       {/* + 버튼 */}
-       <ChatModal onOpenReservationModal={openReservationModal} myUserId={myUserId} />
+      <ChatModal onOpenReservationModal={() => setIsReservationModalOpen(true)} myUserId={myUserId} />
 
-      {/* 화상 채팅 포탈 - 채팅방 목록 위에 오버레이로 표시 */}
+      {/* 화상 채팅 */}
       {isVideoChatOpen && (
         <VideoPortal
-          videoRoomId={videoRoomId || 17}
+          videoRoomId={videoRoomId || roomId}
           onClose={closeVideoChat}
         />
       )}
