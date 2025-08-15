@@ -20,6 +20,13 @@ interface NotificationResponse {
     results: Notification[];
 }
 
+interface HintData {
+    receiverId: string;
+    productId: number;
+    chatroomId: number;
+    message: string;
+}
+
 interface NotificationStore {
     notifications: Notification[];
     unreadCount: number;
@@ -36,6 +43,7 @@ interface NotificationStore {
     markAsRead: (id: number) => void;
     clearAll: () => void;
     setUnreadCount: (count: number) => void;
+    sendHintNotification: (hintData: HintData) => Promise<void>;
 }
 
 export const useNotificationStore = create<NotificationStore>((set, get) => {
@@ -61,7 +69,7 @@ export const useNotificationStore = create<NotificationStore>((set, get) => {
         isLoading: false,
         isPolling: false,
         isSSEConnected: false,
-        useSSE: false, // 기본값은 폴링
+        useSSE: true, // 기본값은 폴링
         
         fetchNotifications: async () => {
             try {
@@ -184,6 +192,18 @@ export const useNotificationStore = create<NotificationStore>((set, get) => {
                     // notification 이벤트 수신 시 알림 목록 새로고침
                     get().fetchNotifications();
                 });
+
+                // @ts-expect-error - EventSourcePolyfill의 타입 정의 문제로 인한 임시 해결
+                eventSource.addEventListener('hint', (event: any) => {
+                    console.log('💡 힌트 이벤트 수신:', event);
+                    try {
+                        const hintData = JSON.parse(event.data || '{}');
+                        // hint 이벤트 수신 시 POST 요청으로 알림 전송
+                        get().sendHintNotification(hintData);
+                    } catch (error) {
+                        console.error('❌ 힌트 데이터 파싱 오류:', error);
+                    }
+                });
                 
                 eventSource.onerror = (error) => {
                     console.error('❌ SSE 연결 오류:', error);
@@ -252,6 +272,27 @@ export const useNotificationStore = create<NotificationStore>((set, get) => {
             unreadCount: 0
         }),
         
-        setUnreadCount: (count) => set({ unreadCount: count })
+        setUnreadCount: (count) => set({ unreadCount: count }),
+
+        sendHintNotification: async (hintData: HintData) => {
+            try {
+                console.log('📤 힌트 알림 전송:', hintData);
+                
+                const response = await useAuthStore.getState().authenticatedFetch('https://i13e202.p.ssafy.io/be/api/notifications/send', {
+                    method: 'POST',
+                    body: JSON.stringify(hintData),
+                });
+
+                if (response.ok) {
+                    console.log('✅ 힌트 알림 전송 성공');
+                    // 알림 전송 성공 후 알림 목록 새로고침
+                    get().fetchNotifications();
+                } else {
+                    console.error('❌ 힌트 알림 전송 실패:', response.status);
+                }
+            } catch (error) {
+                console.error('❌ 힌트 알림 전송 중 오류:', error);
+            }
+        }
     };
 });
