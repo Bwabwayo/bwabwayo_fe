@@ -16,6 +16,7 @@ export interface Notification {
 }
 
 interface NotificationResponse {
+    totalUnread: number;
     size: number;
     results: Notification[];
 }
@@ -80,7 +81,8 @@ export const useNotificationStore = create<NotificationStore>((set, get) => {
                 
                 if (response.ok) {
                     const data: NotificationResponse = await response.json();
-                    const totalUnread = data.results.reduce((sum, notif) => sum + notif.unreadCount, 0);
+                    // const totalUnread = data.results.reduce((sum, notif) => sum + notif.unreadCount, 0);
+                    const totalUnread = data.totalUnread;
                     set({ 
                         notifications: data.results,
                         unreadCount: totalUnread

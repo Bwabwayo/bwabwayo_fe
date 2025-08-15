@@ -124,8 +124,7 @@ export default function Navbar() {
                 {/* 유틸리티 바 */}
                 <div className="py-4 flex justify-end items-center gap-4 relative">
                     <div className="flex items-center gap-2">
-                        {/* SSE/폴링 토글 - 임시로 숨김 */}
-                        <div className="flex items-center gap-2 text-xs">
+                        <div className="flex items-center gap-2 text-xs" style={{display: 'none'}}>
                             <span className="text-gray-600">알림 방식:</span>
                             <button
                                 onClick={() => toggleNotificationMethod()}
