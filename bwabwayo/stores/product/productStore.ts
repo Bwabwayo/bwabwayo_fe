@@ -10,6 +10,7 @@ interface Seller {
   bio?: string
   dealCount?: number
   otherProducts?: Product[]
+  reviewCount?: number | string // 추가
 }
 
 interface Product {
@@ -117,7 +118,8 @@ interface ProductStore {
   getVideoCallProducts: (onlySale?: boolean | null) => Promise<void>
   getProductDetail: (id: number) => Promise<void>
   clearProducts: () => void
-  getSimilarProducts: (title: string) => Promise<void>
+  getSimilarProducts: (productId: number) => Promise<void>
+  setSimilarProducts: (products: ProductWithSeller[]) => void;
 }
 
 const baseUrl = 'https://i13e202.p.ssafy.io/be/api'
@@ -374,17 +376,18 @@ export const useProductStore = create<ProductStore>((set, get) => ({
   },
 
   // 유사 상품 조회
-  getSimilarProducts: async (title: string) => {
+  getSimilarProducts: async (productId: number) => {
     set({ loading: true, error: null })
     try {
-      const response = await useAuthStore.getState().authenticatedFetch(`${baseUrl}/products?keyword=${title}&sortBy=related&size=5`)
+      const response = await useAuthStore.getState().authenticatedFetch(`${baseUrl}/products?productId=${productId}&sortBy=related&size=5`)
       const data = await response.json()
-      // console.log('유사 상품 조회:', data.result)
       set({ similarProducts: data.result, loading: false })
     } catch (error) {
       console.error('유사 상품 조회 실패:', error)
     }
   },
+
+  setSimilarProducts: (products) => set({ similarProducts: products }),
 
   clearProducts: () => {
     set({ products: [], loading: false, error: null })
