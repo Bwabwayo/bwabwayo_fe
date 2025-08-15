@@ -75,7 +75,7 @@ export default function ChatLayout({ children }: { children: React.ReactNode }) 
   
   // STOMP 연결 관리 - 레이아웃 마운트 시 연결
   useEffect(() => {
-    if (accessToken && !isConnected && !isConnecting) {
+    if (!isConnected && !isConnecting) {
       console.log('🔗 ChatLayout: STOMP 연결 시작');
       connectStomp(); // roomId 없이 연결 (채팅방 목록만 구독)
     }
