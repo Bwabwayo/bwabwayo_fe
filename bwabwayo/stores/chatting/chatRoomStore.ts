@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { Client, StompSubscription } from '@stomp/stompjs'
+import { Client } from '@stomp/stompjs'
 import SockJS from 'sockjs-client'
 import { useAuthStore } from '../auth/authStore'
 
@@ -33,13 +33,13 @@ interface ChatMessage {
     token?: string
 }
 
-interface Buyer {
+interface Buyer{
     id: number
     nickname: string
     profileImageUrl: string
 }
 
-interface LastMessage {
+interface LastMessage{
     content: string
     createdAt: string
     isRead: boolean
@@ -49,7 +49,7 @@ interface LastMessage {
     type: string
 }
 
-interface Seller {
+interface Seller{
     avgRating: number
     dealCount: number
     id: number
@@ -58,7 +58,7 @@ interface Seller {
     reviewCount: number
 }
 
-interface Product {
+interface Product{
     canDelivery: boolean
     canDirect: boolean
     canNegotiate: boolean
@@ -82,7 +82,7 @@ interface ChatRoom {
     userNickname: string
 }
 
-interface ChatRoomStore {
+interface ChatRoomStore{
     roomInfo: RoomInfo[]
     roomList: ChatRoom[]
     messages: ChatMessage[]
@@ -113,12 +113,8 @@ interface ChatRoomStore {
     setVideoSessionId: (id: string | null) => void
     // 화상채팅 세션 생성 함수 추가
     createVideoSession: (roomId: number) => Promise<string | null>
-    // 채팅방 목록 업데이트 함수 추가
+      // 채팅방 목록 업데이트 함수 추가
     updateRoomList: (newRoomList: ChatRoom[]) => void
-    subscribeRoom: (roomId: number) => void;
-    unsubscribeRoom: () => void;
-
-    currentRoomSubscription: StompSubscription | null,
 }
 
 export const useChatRoomStore = create<ChatRoomStore>((set, get) => ({
@@ -135,43 +131,12 @@ export const useChatRoomStore = create<ChatRoomStore>((set, get) => ({
     videoSessionId: null,  // 세션ID 저장용
     // 거래 가격 관련 상태
     finalPrice: null,
-    currentRoomSubscription: null,
+    
     setFinalPrice: (price: number | null) => set({ finalPrice: price }),
     setVideoSessionId: (id: string | null) => set({ videoSessionId: id }),
 
-    subscribeRoom: (roomId: number) => {
-        const client = get().stompClient;
-        if (!client || !get().isConnected) return;
-
-        // 기존 구독 해제
-        get().currentRoomSubscription?.unsubscribe();
-
-        const sub = client.subscribe(`/sub/chat/room/${roomId}`, (frame) => {
-            const msg = JSON.parse(frame.body);
-            if (!msg?.content || !msg?.senderId) return;
-
-            if (msg.type === 'START_VIDEOCALL' && msg.content) {
-                // console.log('📹 화상채팅 세션ID 저장:', msg.content);
-                set({ videoSessionId: msg.content });
-            }
-            // 메시지 추가
-            get().appendMessage(msg, false);
-
-            // **메시지 들어오면 목록 새로고침**
-            setTimeout(() => get().getRoomList(), 100);
-        });
-
-        set({ currentRoomSubscription: sub });
-    },
-
-    unsubscribeRoom: () => {
-        get().currentRoomSubscription?.unsubscribe();
-        set({ currentRoomSubscription: null });
-    },
-
-
     addChatRoom: async (addRoom: addRoom) => {
-        try {
+        try{
             const response = await useAuthStore.getState().authenticatedFetch(`https://i13e202.p.ssafy.io/be/api/chatrooms`, {
                 method: 'POST',
                 body: JSON.stringify(addRoom),
@@ -200,12 +165,12 @@ export const useChatRoomStore = create<ChatRoomStore>((set, get) => ({
     },
 
     getRoomList: async () => {
-        try {
+        try{
             const response = await useAuthStore.getState().authenticatedFetch(`https://i13e202.p.ssafy.io/be/api/chatrooms`)
             const data = await response.json()
             // console.log('🔄 채팅방 목록 수신:', data);
             set({ roomList: data })
-
+            
             // 현재 URL의 roomId와 일치하는 채팅방을 찾아서 currentSelectedRoom 설정
             const currentRoomId = window.location.pathname.split('/').pop();
             if (currentRoomId && data && Array.isArray(data)) {
@@ -224,30 +189,26 @@ export const useChatRoomStore = create<ChatRoomStore>((set, get) => ({
     },
 
     connectStomp: (roomId?: number) => {
-
-        if (get().isConnected && roomId) {
-            get().subscribeRoom(roomId);
+        // 이미 연결되었거나 연결 중이면 중복 실행 방지
+        if (get().isConnected || get().isConnecting) {
+            console.log('STOMP: 이미 연결되었거나 연결이 진행 중입니다.');
             return;
         }
-        if (get().isConnected || get().isConnecting) return;
 
         // 연결 시작 상태로 설정
         set({ isConnecting: true });
-
+        
         const serverUrl = 'https://i13e202.p.ssafy.io/be/ws-stomp'
-
+   
         // 실제 사용자 토큰 사용
-        //const accessToken = 'eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzM4NCJ9.eyJzdWIiOiI0Mzc1MTI2ODM0Iiwicm9sZSI6IlVTRVIiLCJ0b2tlblR5cGUiOiJhY2Nlc3MiLCJpYXQiOjE3NTQzMjk4OTEsImV4cCI6MzMyNDY3OTM4OTF9.Ri8aEdsV2_37aZ9As4npi_kBvWv0ccQlUzyKweE4B-opos4h-4Ceb7OO4LQUFJp7'
-        //const accessToken = 'eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzM4NCJ9.eyJzdWIiOiI0Mzc1NDYxNTI2Iiwicm9sZSI6IlVTRVIiLCJ0b2tlblR5cGUiOiJhY2Nlc3MiLCJpYXQiOjE3NTQ1NTY1OTYsImV4cCI6MzMyNzk3MzczOTZ9.LK3Z3kzpCDmbjyGO9-thdDbwl293_Y3G5ePAtDn6xZ6n6Xy2aYKJgGhTBk-Z9LFM'
         const accessToken = localStorage.getItem('accessToken')
-
-
+        
         if (!accessToken) {
             console.error('❌ STOMP: 액세스 토큰이 없습니다.');
             set({ isConnected: false, isConnecting: false });
             return;
         }
-
+  
         try {
             const socket = new SockJS(serverUrl)
             const client = new Client({
@@ -258,12 +219,12 @@ export const useChatRoomStore = create<ChatRoomStore>((set, get) => ({
                 reconnectDelay: 1000, // 1초 후 재연결 시도 (더 빠르게)
                 heartbeatIncoming: 4000,
                 heartbeatOutgoing: 4000,
-            });
+                });
 
             client.onConnect = (frame) => {
                 console.log('✅ STOMP: 연결 성공!', frame)
                 set({ isConnected: true, isConnecting: false, stompClient: client })
-
+                
                 // 채팅방 목록 구독
                 client.subscribe('/user/sub/chat/roomlist', (messageOutput) => {
                     try {
@@ -278,30 +239,92 @@ export const useChatRoomStore = create<ChatRoomStore>((set, get) => ({
                 // 특정 채팅방 메시지 구독
                 if (roomId) {
                     console.log(`📡 STOMP: 채팅방 ${roomId} 구독 시작`)
-                    get().subscribeRoom(roomId);
-                    //client.activate();
+                    
+                    // 채팅방 메시지 구독 (여러 경로 시도)
+                    const subscription1 = client.subscribe(`/sub/chat/room/${roomId}`, (messageOutput) => {
+                        try {
+                            // console.log('📨 원시 메시지 수신 (경로1):', messageOutput.body);
+                            const msg = JSON.parse(messageOutput.body)
+                            // console.log('📨 파싱된 메시지:', msg);
+                            
+                            // 메시지 유효성 검사
+                            if (!msg || !msg.content || !msg.senderId) {
+                                console.warn('⚠️ 유효하지 않은 메시지 수신:', msg);
+                                return;
+                            }
+                            
+                            // START_VIDEOCALL 타입 메시지인 경우 세션ID 저장
+                            if (msg.type === 'START_VIDEOCALL' && msg.content) {
+                                // console.log('📹 화상채팅 세션ID 저장:', msg.content);
+                                set({ videoSessionId: msg.content });
+                            }
+                            
+                            // 메시지 추가 (실시간 업데이트)
+                            get().appendMessage(msg, false)
+                            
+                            // 메시지 수신 시 즉시 채팅방 목록 업데이트
+                            setTimeout(() => {
+                                get().getRoomList();
+                            }, 100);
+                        } catch (error) {
+                            console.error('❌ 메시지 파싱 오류:', error, '원시 데이터:', messageOutput.body);
+                        }
+                    });
+                    
+                    // 대체 구독 경로 (백엔드에 따라 다를 수 있음)
+                    const subscription2 = client.subscribe(`/user/sub/chat/room/${roomId}`, (messageOutput) => {
+                        try {
+                            console.log('📨 원시 메시지 수신 (경로2):', messageOutput.body);
+                            const msg = JSON.parse(messageOutput.body)
+                            console.log('📨 파싱된 메시지 (경로2):', msg);
+                            
+                            // 메시지 유효성 검사
+                            if (!msg || !msg.content || !msg.senderId) {
+                                console.warn('⚠️ 유효하지 않은 메시지 수신 (경로2):', msg);
+                                return;
+                            }
+                            
+                            // START_VIDEOCALL 타입 메시지인 경우 세션ID 저장
+                            if (msg.type === 'START_VIDEOCALL' && msg.content) {
+                                console.log('📹 화상채팅 세션ID 저장:', msg.content);
+                                set({ videoSessionId: msg.content });
+                            }
+                            
+                            // 메시지 추가 (실시간 업데이트)
+                            console.log('📝 메시지를 UI에 추가합니다 (경로2):', msg.content);
+                            get().appendMessage(msg, false)
+                            
+                            // 메시지 수신 시 즉시 채팅방 목록 업데이트
+                            setTimeout(() => {
+                                get().getRoomList();
+                            }, 100);
+                        } catch (error) {
+                            console.error('❌ 메시지 파싱 오류 (경로2):', error, '원시 데이터:', messageOutput.body);
+                        }
+                    });
+                    
+                    console.log('✅ 채팅방 구독 완료:', subscription1, subscription2);
                 }
-            };
-            client.activate();
-
-            /*client.onStompError = (error) => {
+            }
+            
+            client.onStompError = (error) => {
                 console.error('❌ STOMP: 연결 오류', error)
                 set({ isConnected: false, isConnecting: false, stompClient: null })
-
+                
                 // 연결 실패 시 1초 후 재연결 시도 (더 빠르게)
                 setTimeout(() => {
                     console.log('🔄 STOMP 재연결 시도...')
                     get().connectStomp(roomId)
                 }, 1000)
             }
-
+            
             client.onWebSocketError = (error) => {
                 console.error('❌ WebSocket 오류:', error)
                 set({ isConnected: false, isConnecting: false, stompClient: null })
             }
-
-            client.activate()*/
-
+            
+            client.activate()
+            
         } catch (error) {
             console.error('❌ STOMP: 연결 설정 실패', error)
             set({ isConnected: false, isConnecting: false })
@@ -316,35 +339,35 @@ export const useChatRoomStore = create<ChatRoomStore>((set, get) => ({
         set({ stompClient: null, isConnected: false, isConnecting: false })
     },
 
-    appendMessage: (msg: ChatMessage, isMine: boolean) => {
+    appendMessage: (msg: ChatMessage, isMine: boolean) => {        
         set(state => {
             const currentMessages = Array.isArray(state.messages) ? state.messages : []
-
+            
             // 메시지 유효성 검사
             if (!msg || !msg.content || !msg.senderId) {
                 console.warn('⚠️ 유효하지 않은 메시지:', msg);
                 return state;
             }
-
+            
             // 중복 메시지 방지: 더 정확한 체크 (시간 범위를 5초로 확장)
-            const isDuplicate = currentMessages.some(existingMsg =>
-                existingMsg.content === msg.content &&
+            const isDuplicate = currentMessages.some(existingMsg => 
+                existingMsg.content === msg.content && 
                 existingMsg.senderId === msg.senderId &&
                 Math.abs(new Date(existingMsg.createdAt).getTime() - new Date(msg.createdAt).getTime()) < 5000 // 5초 이내
             );
-
+            
             if (isDuplicate) {
                 // console.log('🔄 중복 메시지 감지, 추가하지 않음:', msg.content, 'from:', msg.senderId);
                 return state;
             }
 
             // console.log('📝 새 메시지 추가 (실시간):', msg.content, 'from:', msg.senderId, 'isMine:', isMine);
-
+            
             // 새 메시지를 추가하고 즉시 UI 업데이트
             const updatedMessages = [...currentMessages, msg];
-
-            return {
-                messages: updatedMessages
+            
+            return { 
+                messages: updatedMessages 
             }
         })
     },
@@ -359,41 +382,41 @@ export const useChatRoomStore = create<ChatRoomStore>((set, get) => ({
             const response = await useAuthStore.getState().authenticatedFetch(`https://i13e202.p.ssafy.io/be/api/chatrooms/${roomId}?page=0`);
             const data = await response.json();
             // console.log('📥 메시지 히스토리 수신:', data);
-
+            
             // 기존 메시지와 새로운 메시지를 비교하여 중복 방지
             set(state => {
                 const currentMessages = Array.isArray(state.messages) ? state.messages : [];
                 const newMessages = Array.isArray(data) ? data : [];
-
+                
                 if (currentMessages.length === 0) {
                     // 첫 로드인 경우 모든 메시지 설정
                     return { messages: newMessages };
                 }
-
+                
                 // 새로운 메시지가 기존 메시지보다 많으면 전체 교체 (페이지 새로고침 등)
                 if (newMessages.length > currentMessages.length + 5) {
                     // console.log('📝 메시지 히스토리 전체 교체 (새로운 메시지가 많음)');
                     return { messages: newMessages };
                 }
-
+                
                 // 기존 메시지와 새로운 메시지를 비교하여 중복 제거 (더 정확한 체크)
                 const uniqueNewMessages = newMessages.filter(newMsg => {
                     // 기존 메시지 중에서 같은 내용, 같은 발신자, 5초 이내의 메시지가 있는지 확인
-                    const isDuplicate = currentMessages.some(existingMsg =>
-                        existingMsg.content === newMsg.content &&
+                    const isDuplicate = currentMessages.some(existingMsg => 
+                        existingMsg.content === newMsg.content && 
                         existingMsg.senderId === newMsg.senderId &&
                         Math.abs(new Date(existingMsg.createdAt).getTime() - new Date(newMsg.createdAt).getTime()) < 5000
                     );
                     return !isDuplicate;
                 });
-
+                
                 if (uniqueNewMessages.length > 0) {
                     console.log('📝 새로운 메시지 발견:', uniqueNewMessages.length, '개');
                     // 새로운 메시지를 기존 메시지에 추가
                     const updatedMessages = [...currentMessages, ...uniqueNewMessages];
                     return { messages: updatedMessages };
                 }
-
+                
                 // 새로운 메시지가 없으면 기존 상태 유지 (깜빡임 방지)
                 return state;
             });
@@ -406,7 +429,7 @@ export const useChatRoomStore = create<ChatRoomStore>((set, get) => ({
     sendMessage: (roomId: number, content: string, type: string = "TEXT") => {
         return new Promise<void>((resolve, reject) => {
             const { stompClient, isConnected } = get()
-
+            
             if (!content.trim()) {
                 console.warn('⚠️ 빈 메시지는 전송할 수 없습니다.')
                 reject(new Error('빈 메시지는 전송할 수 없습니다.'))
@@ -416,7 +439,7 @@ export const useChatRoomStore = create<ChatRoomStore>((set, get) => ({
             // STOMP 연결 상태 확인 및 재연결 시도
             const attemptSend = async (retryCount = 0) => {
                 const currentState = get()
-
+                
                 if (!currentState.stompClient || !currentState.isConnected) {
                     if (retryCount < 3) {
                         console.log(`🔄 STOMP 연결 시도 ${retryCount + 1}/3...`)
@@ -424,7 +447,7 @@ export const useChatRoomStore = create<ChatRoomStore>((set, get) => ({
                             currentState.connectStomp(roomId)
                             // 연결 대기
                             await new Promise(resolve => setTimeout(resolve, 2000))
-
+                            
                             // 재귀적으로 다시 시도
                             attemptSend(retryCount + 1)
                             return
@@ -450,7 +473,7 @@ export const useChatRoomStore = create<ChatRoomStore>((set, get) => ({
                     let receiverId = null;
                     const sellerId = currentSelectedRoom?.seller.id.toString();
                     const buyerId = currentSelectedRoom?.buyer.id.toString();
-
+                    
                     // 현재 사용자가 판매자인 경우 구매자에게 전송
                     if (currentUserId === sellerId) {
                         receiverId = buyerId;
@@ -496,7 +519,7 @@ export const useChatRoomStore = create<ChatRoomStore>((set, get) => ({
                     }
 
                     // console.log('📤 STOMP 메시지 전송 시도:', stompMessage)
-
+                    
                     // STOMP를 통해 메시지 전송
                     currentState.stompClient!.publish({
                         destination: "/pub/chat/message",
@@ -504,12 +527,12 @@ export const useChatRoomStore = create<ChatRoomStore>((set, get) => ({
                     })
 
                     // console.log('✅ STOMP 메시지 전송 완료')
-
+                    
                     // 메시지 전송 후 채팅방 목록도 즉시 업데이트
                     setTimeout(() => {
                         get().getRoomList();
                     }, 100);
-
+                    
                     resolve()
                 } catch (error) {
                     console.error('❌ 메시지 전송 실패:', error)
@@ -541,7 +564,7 @@ export const useChatRoomStore = create<ChatRoomStore>((set, get) => ({
                 method: 'POST',
                 body: JSON.stringify({ videoRoomId: roomId }),
             });
-
+            
             if (response.ok) {
                 const sessionId = await response.text();
                 console.log('✅ 화상채팅 세션 생성 성공:', sessionId);
@@ -559,7 +582,7 @@ export const useChatRoomStore = create<ChatRoomStore>((set, get) => ({
     updateRoomList: (newRoomList: ChatRoom[]) => {
         console.log('📋 채팅방 목록 업데이트:', newRoomList);
         set({ roomList: newRoomList });
-
+        
         // 현재 선택된 채팅방이 있다면 해당 정보도 업데이트
         const { currentSelectedRoom } = get();
         if (currentSelectedRoom) {
