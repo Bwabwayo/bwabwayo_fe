@@ -292,6 +292,18 @@ export const useChatRoomStore = create<ChatRoomStore>((set, get) => ({
 
         // 특정 채팅방 메시지 구독
         if (roomId) get().subscribeToRoom(roomId)
+
+        const subs = get()._roomSubs;
+        Object.keys(subs).forEach((rid) => {
+          const ridNum = Number(rid);
+          if (!Number.isNaN(ridNum)) {
+            try {
+              get().subscribeToRoom(ridNum);
+            } catch (e) {
+              console.error('재구독 실패:', ridNum, e);
+            }
+          }
+        })
       }
 
       client.onStompError = (error) => {
