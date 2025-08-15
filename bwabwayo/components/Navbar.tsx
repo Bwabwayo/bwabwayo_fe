@@ -22,7 +22,7 @@ export default function Navbar() {
 
     const { isLoggedIn, isAdmin, logout, initializeAuth, authenticatedFetch, getToken } = useAuthStore(); // 새로운 authStore 사용
     const { openLoginModal } = useModalStore();
-    const { unreadCount, fetchNotifications, startPolling, stopPolling, isPolling } = useNotificationStore();
+    const { unreadCount, fetchNotifications, startPolling, stopPolling, isPolling, startSSE, stopSSE, isSSEConnected, useSSE, toggleNotificationMethod } = useNotificationStore();
     const [isScrolled, setIsScrolled] = useState(false) // 스크롤 상태 추가
     const myPageMenuRef = useRef<HTMLDivElement>(null); // 내상점 메뉴 참조
     const categoryRef = useRef<HTMLDivElement>(null); // 카테고리 참조
@@ -39,21 +39,34 @@ export default function Navbar() {
         initializeAuth();
     }, [initializeAuth]);
 
-    // 폴링을 사용하여 알림 수신
+    // 알림 수신 방식 설정 (폴링 또는 SSE)
     useEffect(() => {
         if (!isLoggedIn) {
-            stopPolling();
+            if (useSSE) {
+                stopSSE();
+            } else {
+                stopPolling();
+            }
             return;
         }
 
-        // 폴링 사용
-        startPolling(1500); // 1.5초 간격
+        if (useSSE) {
+            // SSE 사용
+            startSSE();
+        } else {
+            // 폴링 사용
+            startPolling(1500); // 1.5초 간격
+        }
         
-        // 컴포넌트 언마운트 시 폴링 중지
+        // 컴포넌트 언마운트 시 알림 수신 중지
         return () => {
-            stopPolling();
+            if (useSSE) {
+                stopSSE();
+            } else {
+                stopPolling();
+            }
         };
-    }, [isLoggedIn, startPolling, stopPolling]);
+    }, [isLoggedIn, useSSE, startPolling, stopPolling, startSSE, stopSSE]);
 
     // 스크롤 이벤트 리스너 추가
     useEffect(() => {
@@ -112,11 +125,10 @@ export default function Navbar() {
                 <div className="py-4 flex justify-end items-center gap-4 relative">
                     <div className="flex items-center gap-2">
                         {/* SSE/폴링 토글 - 임시로 숨김 */}
-                        {/* 
                         <div className="flex items-center gap-2 text-xs">
                             <span className="text-gray-600">알림 방식:</span>
                             <button
-                                onClick={() => setUseSSE(!useSSE)}
+                                onClick={() => toggleNotificationMethod()}
                                 className={`px-2 py-1 rounded text-xs font-medium transition-colors ${
                                     useSSE 
                                         ? 'bg-blue-500 text-white' 
@@ -125,11 +137,16 @@ export default function Navbar() {
                             >
                                 {useSSE ? 'SSE' : '폴링'}
                             </button>
+                            {useSSE && isSSEConnected && (
+                                <span className="text-green-500 text-xs">●</span>
+                            )}
                             {!useSSE && isPolling && (
                                 <span className="text-green-500 text-xs">●</span>
                             )}
+                            {useSSE && !isSSEConnected && (
+                                <span className="text-red-500 text-xs">●</span>
+                            )}
                         </div>
-                        */}
                         
                         {/* 알림 버튼 */}
                         <span 

@@ -185,11 +185,46 @@ export default function ChatRoomItem({ chatRoom, roomData, onSelect, isSelected 
             {(() => {
               const message = layoutRoom?.lastMessage?.content || regularRoom?.lastChatmessageDto?.content || regularRoom?.lastMessageContent || chatRoom?.lastMessage?.content || '메시지 없음';
               const messageType = layoutRoom?.lastMessage?.type || regularRoom?.lastChatmessageDto?.type || chatRoom?.lastMessage?.type;
-              
+
               // IMAGE 타입인 경우 "이미지를 보냈습니다." 표시
               if (messageType === 'IMAGE') {
-                return '이미지를 보냈습니다.';
+                return '이미지를 보냈어요';
               }
+              else if (messageType === 'CREATE_ROOM'){
+                return '[시스템] 새로운 채팅방이 생성되었어요';
+              }
+              else if (messageType === 'RESERVE_VIDEOCALL'){
+                return '[시스템] 화상 거래가 예약되었어요';
+              }
+              else if (messageType === 'CANCEL_VIDEOCALL'){
+                return '[시스템] 화상 거래가 취소되었어요';
+              }
+              else if (messageType === 'START_VIDEOCALL'){
+                return '[시스템] 화상 거래가 시작되었어요';
+              }
+              else if (messageType === 'START_TRADE'){
+                return '[시스템] 거래가 시작되었어요';
+              }
+              else if (messageType === 'REQUEST_DEPOSIT'){
+                return '[시스템] 결제를 해주세요';
+              }
+              else if (messageType === 'INPUT_DELIVERY_ADDRESS'){
+                return '[시스템] 배송지를 입력해주세요';
+              } 
+              else if (messageType === 'INPUT_TRACKING_NUMBER'){
+                return '[시스템] 송장번호를 입력해주세요';
+              }
+              else if (messageType === 'START_DELIVERY'){
+                return '[시스템] 배송이 시작되었어요';
+              }
+              else if (messageType === 'CONFIRM_PURCHASE'){
+                return '[시스템] 구매 확정을 해주세요';
+              }
+              else if (messageType === 'END_TRADE'){
+                return '[시스템] 거래가 종료되었어요';
+              }
+
+              
               
               return message.length > 25 ? message.substring(0, 25) + '...' : message;
             })()}

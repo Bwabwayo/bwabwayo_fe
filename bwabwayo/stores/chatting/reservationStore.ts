@@ -25,9 +25,9 @@ export const useReservationStore = create<ReservationState>((set) => ({
 
   getSchedule: async () => {
     try {
-      const response = await authenticatedFetch(`https://i13e202.p.ssafy.io/be/api/users/video`);
+      const response = await authenticatedFetch(`http:/localhost:8081/api/users/video`);
       const data = await response.json();
-      // console.log(data);
+      console.log(data);
       // API 응답이 배열인지 확인하고, 배열이 아니면 빈 배열로 설정
       const schedules = Array.isArray(data) ? data : [];
       set({ videoSchedules: schedules });

@@ -16,7 +16,7 @@ export default function ProductCard({ item, height = 300 }: Props) {
   
   // saleStatusCode가 없을 때를 대비한 기본값 설정
   const saleStatusCode = product.saleStatusCode || 0;
-  
+
   const handleCardClick = (e: MouseEvent<HTMLDivElement>, productId: number) => {
     const target = e.target as HTMLElement; 
     if (target.closest('a')) return; // Link 내부 클릭시 무시
