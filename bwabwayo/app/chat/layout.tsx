@@ -71,7 +71,6 @@ export default function ChatLayout({ children }: { children: React.ReactNode }) 
   
   // URL에서 현재 선택된 roomId 가져오기 
   const currentRoomId = params?.roomId ? Number(params.roomId) : null;
-  const accessToken = localStorage.getItem('accessToken');  
   
   // STOMP 연결 관리 - 레이아웃 마운트 시 연결
   useEffect(() => {
