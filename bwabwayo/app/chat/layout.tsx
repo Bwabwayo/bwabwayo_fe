@@ -4,7 +4,7 @@ import { useRouter, useParams } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import ChatRoomItem from '@/components/chat/ChatRoomItem'
 import { useChatRoomStore } from '@/stores/chatting/chatRoomStore';
-import VideoConference from '@/components/openvidu/VideoConference';
+import { useAuthStore } from '@/stores/auth/authStore'         
 
 interface Buyer{
   id: number
@@ -64,24 +64,32 @@ export default function ChatLayout({ children }: { children: React.ReactNode }) 
     setCurrentSelectedRoom, 
     connectStomp,
     disconnectStomp,
-    isConnected
+    isConnected,
+    isConnecting,    
   } = useChatRoomStore();
   const [isLoading, setIsLoading] = useState(true);
   
   // URL에서 현재 선택된 roomId 가져오기 
   const currentRoomId = params?.roomId ? Number(params.roomId) : null;
+  const accessToken = localStorage.getItem('accessToken');  
   
   // STOMP 연결 관리 - 레이아웃 마운트 시 연결
   useEffect(() => {
-    console.log('🔗 ChatLayout: STOMP 연결 시작');
-    connectStomp(); // roomId 없이 연결 (채팅방 목록만 구독)
-    
+    if (accessToken && !isConnected && !isConnecting) {
+      console.log('🔗 ChatLayout: STOMP 연결 시작');
+      connectStomp(); // roomId 없이 연결 (채팅방 목록만 구독)
+    }
+  }, []); // 빈 배열로 한 번만 실행
+  
+
+  useEffect(() => {
     return () => {
       console.log('🔗 ChatLayout: STOMP 연결 해제');
       disconnectStomp();
     };
-  }, []); // 빈 배열로 한 번만 실행
-  
+  }, [disconnectStomp]);
+
+
   // 현재 선택된 채팅방 정보를 store에 설정
   useEffect(() => {
     if (currentRoomId && roomList.length > 0) {
