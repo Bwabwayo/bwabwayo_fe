@@ -15,14 +15,14 @@ export default function ProductCard({ item, height = 300 }: Props) {
   const product = item;
   
   // 디버깅: 전체 product 객체와 saleStatusCode 값 확인
-  console.log('ProductCard 전체 product:', product);
-  console.log('ProductCard saleStatusCode:', product.saleStatusCode, 'type:', typeof product.saleStatusCode);
-  console.log('ProductCard saleStatusCode > 0:', (product.saleStatusCode || 0) > 0);
-  console.log('ProductCard 조건문 결과:', product.saleStatusCode !== undefined && product.saleStatusCode !== null && product.saleStatusCode > 0);
+  // console.log('ProductCard 전체 product:', product);
+  // console.log('ProductCard saleStatusCode:', product.saleStatusCode, 'type:', typeof product.saleStatusCode);
+  // console.log('ProductCard saleStatusCode > 0:', (product.saleStatusCode || 0) > 0);
+  // console.log('ProductCard 조건문 결과:', product.saleStatusCode !== undefined && product.saleStatusCode !== null && product.saleStatusCode > 0);
   
   // saleStatusCode가 없을 때를 대비한 기본값 설정
   const saleStatusCode = product.saleStatusCode || 0;
-  console.log('ProductCard 최종 saleStatusCode:', saleStatusCode);
+  // console.log('ProductCard 최종 saleStatusCode:', saleStatusCode);
   
   // console.log(product)
 
