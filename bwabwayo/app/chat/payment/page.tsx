@@ -2,10 +2,7 @@
 
 import { useEffect, useState, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-
-
-const jwtToken =
-  "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzM4NCJ9.eyJzdWIiOiI0Mzc1MTI2ODM0Iiwicm9sZSI6IlVTRVIiLCJ0b2tlblR5cGUiOiJhY2Nlc3MiLCJpYXQiOjE3NTQzMjk4OTEsImV4cCI6MzMyNDY3OTM4OTF9.Ri8aEdsV2_37aZ9As4npi_kBvWv0ccQlUzyKweE4B-opos4h-4Ceb7OO4LQUFJp7";
+import { useAuthStore } from '../../../stores/auth/authStore';
 
 function PaymentSuccessContent() {
   const router = useRouter();
@@ -24,12 +21,8 @@ function PaymentSuccessContent() {
       // https://i13e202.p.ssafy.io/be/api/payments/confirm
       // http://localhost:8081/api/payments/confirm
       // /api/confirm/payment
-      const response = await fetch("https://i13e202.p.ssafy.io/be/api/payments/confirm", {
+      const response = await useAuthStore.getState().authenticatedFetch("https://i13e202.p.ssafy.io/be/api/payments/confirm", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${jwtToken}`,
-        },
         body: JSON.stringify(requestData),
       });
 
