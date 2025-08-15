@@ -44,6 +44,11 @@ export default function NotificationDropdown({ isOpen, onClose }: NotificationDr
     const handleNotificationClick = async (notification: Notification) => {
         markAsRead(notification.id);
         
+        // 알림 클릭 시 POST 요청 전송
+        fetch(`https://i13e202.p.ssafy.io/be/api/notifications/mark/${notification.id}`, { 
+            method: 'POST' 
+        });
+        
         // 알림 목록을 다시 로딩하여 최신 상태로 업데이트
         await fetchNotifications();
         
