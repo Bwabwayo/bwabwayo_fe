@@ -4,6 +4,8 @@ import { useRef, useEffect, useState } from 'react';
 import { useNotificationStore, Notification } from '@/stores/notificationStore';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
+import { getCookie } from '@/lib/auth';
+import { useAuthStore } from '@/stores/auth/authStore';
 
 interface NotificationDropdownProps {
     isOpen: boolean;
@@ -45,7 +47,7 @@ export default function NotificationDropdown({ isOpen, onClose }: NotificationDr
         markAsRead(notification.id);
         
         // 알림 클릭 시 POST 요청 전송
-        fetch(`https://i13e202.p.ssafy.io/be/api/notifications/mark/${notification.id}`, { 
+        await useAuthStore.getState().authenticatedFetch(`https://i13e202.p.ssafy.io/be/api/notifications/mark/${notification.id}`, { 
             method: 'POST' 
         });
         
