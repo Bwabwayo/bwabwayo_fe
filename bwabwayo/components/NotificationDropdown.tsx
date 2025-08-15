@@ -3,8 +3,6 @@
 import { useRef, useEffect, useState } from 'react';
 import { useNotificationStore, Notification } from '@/stores/notificationStore';
 import { useRouter } from 'next/navigation';
-import Image from 'next/image';
-import { getCookie } from '@/lib/auth';
 import { useAuthStore } from '@/stores/auth/authStore';
 
 interface NotificationDropdownProps {
@@ -123,13 +121,6 @@ export default function NotificationDropdown({ isOpen, onClose }: NotificationDr
                         >
                             <div className="flex gap-3">
                                 <div className="flex-shrink-0">
-                                    {/* <Image
-                                        src={notification.thumbnail}
-                                        alt="상품 썸네일"
-                                        width={48}
-                                        height={48}
-                                        className="w-12 h-12 object-cover rounded-lg"
-                                    /> */}
                                     <img
                                         // className="w-full h-full object-cover hover:scale-105 transition-all duration-300"
                                         className="w-12 h-12 object-cover rounded-lg"
