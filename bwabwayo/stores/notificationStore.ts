@@ -204,11 +204,30 @@ export const useNotificationStore = create<NotificationStore>((set, get) => {
                     }
                 });
                 
-                eventSource.onerror = (error) => {
+                eventSource.onerror = async (error) => {
                     console.error('❌ SSE 연결 오류:', error);
                     set({ isSSEConnected: false });
                     
-                    // 에러 발생 시 폴링으로 폴백
+                    // 토큰 만료로 인한 401 에러인지 확인
+                    try {
+                        // 간단한 API 호출로 토큰 상태 확인 (authenticatedFetch가 자동으로 토큰 갱신 처리)
+                        const response = await useAuthStore.getState().authenticatedFetch('https://i13e202.p.ssafy.io/be/api/notifications');
+                        
+                        if (response.ok) {
+                            // 토큰이 유효하거나 갱신된 경우 SSE 재연결 시도
+                            console.log('🔄 토큰이 유효하거나 갱신되었으므로 SSE 재연결 시도');
+                            setTimeout(() => {
+                                if (get().useSSE) {
+                                    get().startSSE();
+                                }
+                            }, 1000); // 1초 후 재연결
+                            return;
+                        }
+                    } catch (tokenCheckError) {
+                        console.log('🔍 토큰 상태 확인 실패, 폴링으로 전환');
+                    }
+                    
+                    // 토큰 갱신이 실패했거나 다른 오류인 경우 폴링으로 폴백
                     console.log('🔄 SSE 오류로 폴링으로 전환');
                     get().startPolling(3000); // 3초 간격으로 폴링
                 };
