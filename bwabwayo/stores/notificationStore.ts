@@ -193,7 +193,6 @@ export const useNotificationStore = create<NotificationStore>((set, get) => {
                     get().fetchNotifications();
                 });
 
-                // @ts-expect-error - EventSourcePolyfill의 타입 정의 문제로 인한 임시 해결
                 eventSource.addEventListener('hint', (event: any) => {
                     console.log('💡 힌트 이벤트 수신:', event);
                     try {
