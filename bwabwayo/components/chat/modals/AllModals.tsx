@@ -142,7 +142,7 @@ const ReserveVideoCallModal = ({ message }: { message: ChatMessage }) => {
         return {
           startAt: reservationData.startAt ? new Date(reservationData.startAt) : null,
           points: reservationData.points || 1000,
-          scheduleId: reservationData.scheduleId
+          scheduleId: reservationData.id
         };
       }
     } catch (error) {
