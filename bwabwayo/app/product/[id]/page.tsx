@@ -12,6 +12,7 @@ import { useLikeProductStore } from "@/stores/product/likeProductStore";
 import Link from "next/link";
 import type { ProductWithSeller } from "@/stores/product/productStore";
 import { OverlayPortal } from "@/components/chat/modals/OverlayPortal";
+import LoadingSpinner from "@/components/common/LoadingSpinner";
 
 // 판매자의 다른 상품을 위한 타입 정의
 interface OtherProduct {
@@ -24,7 +25,7 @@ interface OtherProduct {
 }
 
 export default function ProductDetailPage() {
-  const { product, loading, error, getProductDetail, similarProducts, getSimilarProducts } = useProductStore();
+  const { product, loading, error, getProductDetail, similarProducts, getSimilarProducts, setSimilarProducts } = useProductStore();
   const { addChatRoom } = useChatRoomStore();
   const { isLoggedIn } = useAuthStore();
   const { openLoginModal } = useModalStore();
@@ -49,6 +50,7 @@ export default function ProductDetailPage() {
     score: product?.seller.score || 0,
     bio: (product?.seller as { bio?: string })?.bio || '',
     dealCount: product?.seller.dealCount || 0,
+    reviewCount: product?.seller.reviewCount ?? 0
   }
 
   // --- 찜하기 기능 로직 통합 ---
@@ -145,12 +147,10 @@ export default function ProductDetailPage() {
     getProductDetail(productId);
   }, [getProductDetail, productId]);
 
-  // 상품 상세 정보가 로드되면 유사 상품 조회
   useEffect(() => {
-    if (product?.title) {
-      getSimilarProducts(product.title);
-    }
-  }, [product?.title, productId, getSimilarProducts]);
+    setSimilarProducts([]); // 유사상품 초기화로 이전 데이터 깜빡임 방지
+    getSimilarProducts(productId);
+  }, [getSimilarProducts, setSimilarProducts, productId]);
 
   // 상품이 변경되면 선택된 이미지 인덱스를 0으로 리셋
   useEffect(() => {
@@ -194,9 +194,16 @@ export default function ProductDetailPage() {
     }
   }
   
+  // 상세정보와 유사상품 모두 로딩 상태 관리
+  const isAllLoading = loading || !product || !similarProducts || similarProducts.length === 0;
+
   return (
     <div className="relative min-h-screen pt-20 pb-40 container-default m-auto">
-      {product ? (
+      {isAllLoading ? (
+        <div className="flex flex-col justify-start items-center min-h-screen pt-40">
+          <LoadingSpinner text="로딩중입니다..." />
+        </div>
+      ) : (
         <>
         <div>
           <div className="flex flex-row gap-12 relative">
@@ -413,28 +420,32 @@ export default function ProductDetailPage() {
               {/* 추천 상품 */}
               <div>
                 <h1 className="text-2xl font-bold mb-4">이 상품과 비슷해요!!</h1>
+                {loading || !similarProducts || similarProducts.length === 0 ? (
+                  <LoadingSpinner />
+                ) : (
                   <ul className="grid grid-cols-4 gap-4">
-                  {similarProducts
-                    ?.filter((similarProduct: ProductWithSeller) => similarProduct.product.id !== productId) // 현재 제품 제외
-                    ?.slice(0, 4)
-                    ?.map((similarProduct: ProductWithSeller) => (
-                    <li key={similarProduct.product.id} className="">
-                      <Link href={`/product/${similarProduct.product.id}`} className="flex flex-col gap-2"  >
-                      <div className="relative">
-                        <img
-                          src={similarProduct.product?.thumbnail || `${process.env.NEXT_PUBLIC_PUBLIC_URL}/image/no-image.jpg`} 
-                          alt="" 
-                          className="border border-[#eee] rounded-lg object-cover aspect-square"
-                        />
-                      </div>
-                       <div className="flex flex-col">
-                         <p className="text-lg h-14 line-clamp-2">{similarProduct.product?.title || '상품명'}</p>
-                         <p className="text-xl font-bold mb-2">{(similarProduct.product?.price || 0).toLocaleString()}원</p>
-                       </div>
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
+                    {similarProducts
+                      ?.filter((similarProduct: ProductWithSeller) => Number(similarProduct.product.id) !== Number(productId)) // 현재 제품 제외
+                      ?.slice(0, 4)
+                      ?.map((similarProduct: ProductWithSeller) => (
+                        <li key={similarProduct.product.id} className="">
+                          <Link href={`/product/${similarProduct.product.id}`} className="flex flex-col gap-2"  >
+                            <div className="relative">
+                              <img
+                                src={similarProduct.product?.thumbnail || `${process.env.NEXT_PUBLIC_PUBLIC_URL}/image/no-image.jpg`} 
+                                alt="" 
+                                className="border border-[#eee] rounded-lg object-cover aspect-square"
+                              />
+                            </div>
+                            <div className="flex flex-col">
+                              <p className="text-lg h-14 line-clamp-2">{similarProduct.product?.title || '상품명'}</p>
+                              <p className="text-xl font-bold mb-2">{(similarProduct.product?.price || 0).toLocaleString()}원</p>
+                            </div>
+                          </Link>
+                        </li>
+                      ))}
+                  </ul>
+                )}
               </div>
             </div>
           </div>
@@ -483,10 +494,6 @@ export default function ProductDetailPage() {
               </div>
             </div>
         </>
-      ) : (
-        <div className="flex justify-center items-center min-h-screen">
-          상품을 찾을 수 없습니다.
-        </div>
       )}
 
       {/* 삭제 확인 모달 */}
