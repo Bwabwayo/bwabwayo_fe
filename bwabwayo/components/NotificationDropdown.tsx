@@ -24,7 +24,7 @@ export default function NotificationDropdown({ isOpen, onClose }: NotificationDr
             if (isOpen) {
                 setIsVisible(true);
                 // 드롭다운이 열릴 때만 알림 목록을 가져옴
-                fetchNotifications();
+                // fetchNotifications();
             } else {
                 const timer = setTimeout(() => {
                     setIsVisible(false);
@@ -83,6 +83,29 @@ export default function NotificationDropdown({ isOpen, onClose }: NotificationDr
         console.log('Notification clicked:', notification);
     };
 
+    const handleDeleteNotification = async (e: React.MouseEvent, notification: Notification) => {
+        e.stopPropagation(); // 알림 클릭 이벤트 전파 방지
+        
+        try {
+            // 알림 읽기 요청 전송 (삭제 대신 읽음 처리)
+            const response = await useAuthStore.getState().authenticatedFetch(`https://i13e202.p.ssafy.io/be/api/notifications/mark/${notification.id}`, { 
+                method: 'POST' 
+            });
+            
+            if (response.ok) {
+                // 로컬 상태 업데이트
+                markAsRead(notification.id);
+                // 알림 목록 새로고침
+                await fetchNotifications();
+                console.log('Notification marked as read:', notification.id);
+            } else {
+                console.error('Failed to mark notification as read:', response.status);
+            }
+        } catch (error) {
+            console.error('Error marking notification as read:', error);
+        }
+    };
+
     const formatDate = (dateString: string) => {
         const date = new Date(dateString);
         const now = new Date();
@@ -103,18 +126,17 @@ export default function NotificationDropdown({ isOpen, onClose }: NotificationDr
                 isOpen ? 'opacity-100 translate-y-0' : 'opacity-0 -translate-y-2'
             }`}
         >
-            <div className="p-4 border-b-2 border-black">
+            {/* 말풍선 꼬리 */}
+            <div className="absolute -top-3.5 left-27 w-0 h-0 border-l-[14px] border-r-[14px] border-b-[14px] border-l-transparent border-r-transparent border-b-black"></div>
+            <div className="absolute -top-3 left-27 w-0 h-0 border-l-[14px] border-r-[13px] border-b-[13px] border-l-transparent border-r-transparent border-b-white"></div>
+            
+                <div className="p-4 border-b-2 border-black">
                 <div className="flex justify-between items-center">
                     <h3 className="text-lg font-bold">알림</h3>
-                    {unreadCount > 0 && (
-                        <span className="bg-red-500 text-white text-xs px-2 py-1 rounded-full">
-                            {unreadCount}
-                        </span>
-                    )}
                 </div>
             </div>
             
-            <div className="max-h-96 overflow-y-auto">
+            <div className="max-h-96 overflow-y-auto pb-2">
                 {isLoading ? (
                     <div className="p-4 text-center text-gray-500">
                         로딩 중...
@@ -124,11 +146,15 @@ export default function NotificationDropdown({ isOpen, onClose }: NotificationDr
                         새로운 알림이 없습니다
                     </div>
                 ) : (
-                    notifications.map((notification) => (
+                    notifications.map((notification, index) => (
                         <div
                             key={notification.id}
-                            className={`p-4 border-b border-gray-200 cursor-pointer hover:bg-gray-50 transition-colors ${
+                            className={`p-4 cursor-pointer hover:bg-gray-50 transition-colors ${
                                 notification.unreadCount > 0 ? 'bg-blue-50' : ''
+                            } ${
+                                index < notifications.length - 1 ? 'border-b border-gray-200' : ''
+                            } ${
+                                index === notifications.length - 1 ? 'rounded-b-lg' : ''
                             }`}
                             onClick={() => handleNotificationClick(notification)}
                         >
@@ -147,9 +173,20 @@ export default function NotificationDropdown({ isOpen, onClose }: NotificationDr
                                         <h4 className="text-sm font-semibold text-gray-900 truncate">
                                             {notification.title}
                                         </h4>
-                                        {notification.unreadCount > 0 && (
-                                            <div className="w-2 h-2 bg-blue-500 rounded-full flex-shrink-0 ml-2"></div>
-                                        )}
+                                        <div className="flex items-center gap-2">
+                                            {notification.unreadCount > 0 && (
+                                                <div className="w-2 h-2 bg-blue-500 rounded-full flex-shrink-0"></div>
+                                            )}
+                                            <button
+                                                onClick={(e) => handleDeleteNotification(e, notification)}
+                                                className="text-gray-400 hover:text-red-500 transition-colors p-1 rounded-full hover:bg-gray-100"
+                                                title="알림 읽음 처리"
+                                            >
+                                                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                                                </svg>
+                                            </button>
+                                        </div>
                                     </div>
                                     <p className="text-sm text-gray-600 mt-1 line-clamp-2">
                                         {notification.message}
