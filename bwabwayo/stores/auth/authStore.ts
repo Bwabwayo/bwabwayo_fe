@@ -15,7 +15,7 @@ interface AuthStore {
   isSignupRequired: boolean // 회원가입 미완료 상태 추가
   
   // 토큰 관리
-  setToken: (token: string | null) => void
+  setToken: (token: string | null, signupRequired?: boolean) => void
   getToken: () => string | null
   logout: () => void
   
@@ -98,11 +98,11 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
   isSignupRequired: false, // 회원가입 미완료 초기화
 
   // 토큰 설정
-  setToken: (token: string | null) => {
+  setToken: (token: string | null, signupRequired: boolean = false) => {
     set({ 
       token,
       isLoggedIn: !!token,
-      isSignupRequired: false // 토큰 저장 시 기본적으로 회원가입 완료로 간주
+      isSignupRequired: signupRequired // 인자로 받은 값으로 설정
     })
     
     // localStorage에도 저장
