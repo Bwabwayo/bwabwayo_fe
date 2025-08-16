@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, Suspense } from 'react'
 import { useReportStore } from '@/stores/admin/reportStore'
 import ReportDetailModal from './components/ReportDetailModal'
 import { useSearchParams } from 'next/navigation'
@@ -19,7 +19,7 @@ const formatDate = (dateString: string) => {
   return `${year}.${month}.${day} ${hours}:${minutes}`
 }
 
-export default function ReportsPage() {
+function ReportsContent() {
   const { reports, getReports, addReportReply } = useReportStore()
   const [loading, setLoading] = useState(true)
   const [selectedReport, setSelectedReport] = useState<any>(null)
@@ -260,5 +260,19 @@ export default function ReportsPage() {
         onReplySubmit={handleReplySubmit}
       />
     </div>
+  )
+}
+
+export default function ReportsPage() {
+  return (
+    <Suspense fallback={
+      <div className="p-6">
+        <div className="flex items-center justify-center h-64">
+          <div className="text-lg">로딩 중...</div>
+        </div>
+      </div>
+    }>
+      <ReportsContent />
+    </Suspense>
   )
 }

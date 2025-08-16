@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, Suspense } from 'react'
 import { useInquiriesStore } from '@/stores/admin/inquiriesStore'
 import InquiryDetailModal from './components/InquiryDetailModal'
 import { useSearchParams } from 'next/navigation'
@@ -19,7 +19,7 @@ const formatDate = (dateString: string) => {
   return `${year}.${month}.${day} ${hours}:${minutes}`
 }
 
-export default function InquiriesPage() {
+function InquiriesContent() {
   const [loading, setLoading] = useState(true)
   const [selectedInquiry, setSelectedInquiry] = useState<any>(null)
   const [isModalOpen, setIsModalOpen] = useState(false)
@@ -247,5 +247,19 @@ export default function InquiriesPage() {
         onReplySubmit={handleReplySubmit}
       />
     </div>
+  )
+}
+
+export default function InquiriesPage() {
+  return (
+    <Suspense fallback={
+      <div className="p-6">
+        <div className="flex items-center justify-center h-64">
+          <div className="text-lg">로딩 중...</div>
+        </div>
+      </div>
+    }>
+      <InquiriesContent />
+    </Suspense>
   )
 }
