@@ -195,14 +195,14 @@ export const useNotificationStore = create<NotificationStore>((set, get) => {
         
         markChatAsRead: async (chatroomId: number) => {
             try {
-                console.log('📤 채팅방 알림 읽음 처리:', chatroomId);
+                // console.log('📤 채팅방 알림 읽음 처리:', chatroomId);
                 
                 const response = await useAuthStore.getState().authenticatedFetch(`https://i13e202.p.ssafy.io/be/api/notifications/mark/chat/${chatroomId}`, {
                     method: 'POST',
                 });
 
                 if (response.ok) {
-                    console.log('✅ 채팅방 알림 읽음 처리 성공');
+                    // console.log('✅ 채팅방 알림 읽음 처리 성공');
                     // 채팅방 알림 읽음 처리 성공 후 읽지 않은 알림 수만 새로고침
                     get().fetchUnreadCount();
                 } else {
