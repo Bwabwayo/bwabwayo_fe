@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import * as StompJs from '@stomp/stompjs'
 import SockJS from 'sockjs-client'
 import { useAuthStore } from '../auth/authStore'
+import { useNotificationStore } from '../notificationStore'
 
 interface RoomInfo {
   roomId: number
@@ -154,6 +155,11 @@ export const useChatRoomStore = create<ChatRoomStore>((set, get) => ({
         console.log('📩 INBOUND', messageOutput.headers.destination, messageOutput.body);
         const msg = JSON.parse(messageOutput.body)
         if (!msg || !msg.content || !msg.senderId) return
+
+        if (document.visibilityState === 'visible') {
+           console.log('📨 메시지 수신 (활성 탭):', msg.content, 'from:', msg.senderId, 'roomId:', roomId);
+           useNotificationStore.getState().markChatAsRead(roomId);
+        }
 
         if (msg.type === 'START_VIDEOCALL' && msg.content) {
           set({ videoSessionId: msg.content })
