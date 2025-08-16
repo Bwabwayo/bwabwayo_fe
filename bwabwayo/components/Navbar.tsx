@@ -58,7 +58,8 @@ export default function Navbar() {
     // 알림 드롭다운 상태에 따른 API 호출 관리
     useEffect(() => {
         // ✅ 1. 로그인 상태이면서 회원가입이 완료된 경우에만 알림 관련 API를 호출하도록 가드를 추가합니다.
-        if (isLoggedIn && !isSignupRequired) {
+        const token = getToken();
+        if (isLoggedIn && !isSignupRequired && token) {
             if (showNotifications) {
                 // 드롭다운이 열려있을 때는 전체 알림 목록을 가져옴
                 fetchNotifications();
@@ -67,7 +68,7 @@ export default function Navbar() {
                 useNotificationStore.getState().fetchUnreadCount();
             }
         }
-    }, [isLoggedIn, isSignupRequired, showNotifications, fetchNotifications]);
+    }, [isLoggedIn, isSignupRequired, showNotifications, fetchNotifications, getToken]);
 
     // 스크롤 이벤트 리스너 추가
     useEffect(() => {
