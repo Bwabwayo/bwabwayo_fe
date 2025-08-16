@@ -11,7 +11,7 @@ interface NotificationDropdownProps {
 }
 
 export default function NotificationDropdown({ isOpen, onClose }: NotificationDropdownProps) {
-    const { notifications, unreadCount, markAsRead, fetchNotifications, isLoading } = useNotificationStore();
+    const { notifications, unreadCount, markAsRead, fetchNotifications, isLoading, setNotificationModalOpen } = useNotificationStore();
     const router = useRouter();
     const dropdownRef = useRef<HTMLDivElement>(null);
     const [isVisible, setIsVisible] = useState(false);
@@ -19,13 +19,18 @@ export default function NotificationDropdown({ isOpen, onClose }: NotificationDr
     useEffect(() => {
         if (isOpen) {
             setIsVisible(true);
-            // 드롭다운이 열릴 때 알림 목록을 가져옴
+            // 드롭다운이 열릴 때 알림창 상태를 열림으로 설정하고 전체 알림 목록을 가져옴
+            setNotificationModalOpen(true);
             fetchNotifications();
         } else {
-            const timer = setTimeout(() => setIsVisible(false), 200);
+            const timer = setTimeout(() => {
+                setIsVisible(false);
+                // 드롭다운이 닫힐 때 알림창 상태를 닫힘으로 설정
+                setNotificationModalOpen(false);
+            }, 200);
             return () => clearTimeout(timer);
         }
-    }, [isOpen, fetchNotifications]);
+    }, [isOpen, fetchNotifications, setNotificationModalOpen]);
 
     useEffect(() => {
         const handleClickOutside = (event: MouseEvent) => {

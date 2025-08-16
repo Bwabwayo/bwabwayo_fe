@@ -22,7 +22,7 @@ export default function Navbar() {
 
     const { isLoggedIn, isAdmin, logout, initializeAuth, authenticatedFetch, getToken } = useAuthStore(); // 새로운 authStore 사용
     const { openLoginModal } = useModalStore();
-    const { unreadCount, fetchNotifications, startPolling, stopPolling, isPolling, startSSE, stopSSE, isSSEConnected, useSSE, toggleNotificationMethod } = useNotificationStore();
+    const { unreadCount, fetchNotifications, startPolling, stopPolling, isPolling, startSSE, stopSSE, isSSEConnected, useSSE, toggleNotificationMethod, setNotificationModalOpen } = useNotificationStore();
     const [isScrolled, setIsScrolled] = useState(false) // 스크롤 상태 추가
     const myPageMenuRef = useRef<HTMLDivElement>(null); // 내상점 메뉴 참조
     const categoryRef = useRef<HTMLDivElement>(null); // 카테고리 참조
@@ -150,7 +150,12 @@ export default function Navbar() {
                         {/* 알림 버튼 */}
                         <span 
                             className="text-md text-gray-700 cursor-pointer hover:text-black relative"
-                            onClick={() => setShowNotifications(!showNotifications)}
+                            onClick={() => {
+                                const newState = !showNotifications;
+                                setShowNotifications(newState);
+                                // 알림창 상태 설정
+                                setNotificationModalOpen(newState);
+                            }}
                         >
                             알림
                             {unreadCount > 0 && (
@@ -161,7 +166,11 @@ export default function Navbar() {
                         </span>
                         <NotificationDropdown 
                             isOpen={showNotifications} 
-                            onClose={() => setShowNotifications(false)} 
+                            onClose={() => {
+                                setShowNotifications(false);
+                                // 알림창 상태 설정
+                                setNotificationModalOpen(false);
+                            }} 
                         />
                     </div>
                     {isLoggedIn ? (
