@@ -127,8 +127,8 @@ export default function NotificationDropdown({ isOpen, onClose }: NotificationDr
             }`}
         >
             {/* 말풍선 꼬리 */}
-            <div className="absolute -top-3.5 left-27 w-0 h-0 border-l-[14px] border-r-[14px] border-b-[14px] border-l-transparent border-r-transparent border-b-black"></div>
-            <div className="absolute -top-3 left-27 w-0 h-0 border-l-[14px] border-r-[13px] border-b-[13px] border-l-transparent border-r-transparent border-b-white"></div>
+            {/* <div className="absolute -top-3.5 left-27 w-0 h-0 border-l-[14px] border-r-[14px] border-b-[14px] border-l-transparent border-r-transparent border-b-black"></div>
+            <div className="absolute -top-3 left-27 w-0 h-0 border-l-[14px] border-r-[13px] border-b-[13px] border-l-transparent border-r-transparent border-b-white"></div> */}
             
                 <div className="p-4 border-b-2 border-black">
                 <div className="flex justify-between items-center">
