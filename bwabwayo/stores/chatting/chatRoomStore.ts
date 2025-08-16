@@ -154,7 +154,7 @@ export const useChatRoomStore = create<ChatRoomStore>((set, get) => ({
       try {
         console.log('📩 INBOUND', messageOutput.headers.destination, messageOutput.body);
         const msg = JSON.parse(messageOutput.body)
-        if (!msg || !msg.content || !msg.senderId) return
+        if (!msg || !msg.senderId) return
 
         if (document.visibilityState === 'visible') {
            console.log('📨 메시지 수신 (활성 탭):', msg.content, 'from:', msg.senderId, 'roomId:', roomId);
@@ -261,8 +261,8 @@ export const useChatRoomStore = create<ChatRoomStore>((set, get) => ({
     const serverUrl = 'https://i13e202.p.ssafy.io/be/ws-stomp'
 
     // 실제 사용자 토큰 사용
-    const accessToken = localStorage.getItem('accessToken')
-    //const accessToken = 'eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzM4NCJ9.eyJzdWIiOiI0Mzc1MTI2ODM0Iiwicm9sZSI6IlVTRVIiLCJ0b2tlblR5cGUiOiJhY2Nlc3MiLCJpYXQiOjE3NTQzMjk4OTEsImV4cCI6MzMyNDY3OTM4OTF9.Ri8aEdsV2_37aZ9As4npi_kBvWv0ccQlUzyKweE4B-opos4h-4Ceb7OO4LQUFJp7';
+    //const accessToken = localStorage.getItem('accessToken')
+    const accessToken = 'eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzM4NCJ9.eyJzdWIiOiI0Mzc1MTI2ODM0Iiwicm9sZSI6IlVTRVIiLCJ0b2tlblR5cGUiOiJhY2Nlc3MiLCJpYXQiOjE3NTQzMjk4OTEsImV4cCI6MzMyNDY3OTM4OTF9.Ri8aEdsV2_37aZ9As4npi_kBvWv0ccQlUzyKweE4B-opos4h-4Ceb7OO4LQUFJp7';
     if (!accessToken) {
       console.error('❌ STOMP: 액세스 토큰이 없습니다.');
       set({ isConnected: false, isConnecting: false });
@@ -357,7 +357,7 @@ export const useChatRoomStore = create<ChatRoomStore>((set, get) => ({
       const currentMessages = Array.isArray(state.messages) ? state.messages : []
 
       // 메시지 유효성 검사
-      if (!msg || !msg.content || !msg.senderId) {
+      if (!msg || !msg.senderId) {
         console.warn('⚠️ 유효하지 않은 메시지:', msg);
         return state;
       }
