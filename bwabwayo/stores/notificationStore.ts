@@ -206,7 +206,7 @@ export const useNotificationStore = create<NotificationStore>((set, get) => {
                 });
 
                 if (response.ok) {
-                    // console.log('✅ 채팅방 알림 읽음 처리 성공');
+                    console.log('✅ 채팅방 알림 읽음 처리 성공');
                     // 채팅방 알림 읽음 처리 성공 후 읽지 않은 알림 수만 새로고침
                     get().fetchUnreadCount();
                 } else {
