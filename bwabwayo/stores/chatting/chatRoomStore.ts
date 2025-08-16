@@ -153,7 +153,7 @@ export const useChatRoomStore = create<ChatRoomStore>((set, get) => ({
       try {
         console.log('📩 INBOUND', messageOutput.headers.destination, messageOutput.body);
         const msg = JSON.parse(messageOutput.body)
-        if (!msg || !msg.senderId) return
+        if (!msg) return
 
         if (msg.type === 'START_VIDEOCALL' && msg.content) {
           set({ videoSessionId: msg.content })
@@ -351,7 +351,7 @@ export const useChatRoomStore = create<ChatRoomStore>((set, get) => ({
       const currentMessages = Array.isArray(state.messages) ? state.messages : []
 
       // 메시지 유효성 검사
-      if (!msg || !msg.senderId) {
+      if (!msg ) {
         console.warn('⚠️ 유효하지 않은 메시지:', msg);
         return state;
       }

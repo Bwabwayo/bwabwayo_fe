@@ -394,6 +394,7 @@ export default function ChatRoomPage() {
 
                 // 기타 공지글인 경우 즉시 표시 (myUserId 확인 불필요)
                 if (message.type != "TEXT") {
+                  console.log("메세지 도착 : " + message.content +" "+message.type)
                   return (
                     <div
                       key={`${message.type}-${index}-${message.createdAt}`}
