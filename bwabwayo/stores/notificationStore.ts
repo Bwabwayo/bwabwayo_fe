@@ -35,9 +35,7 @@ interface NotificationStore {
     isPolling: boolean;
     isSSEConnected: boolean;
     useSSE: boolean;
-    isNotificationModalOpen: boolean;
     fetchNotifications: () => Promise<void>;
-    fetchNotificationCount: () => Promise<void>;
     startPolling: (interval?: number) => void;
     stopPolling: () => void;
     startSSE: () => void;
@@ -47,7 +45,6 @@ interface NotificationStore {
     markAsReadByChatroomId: (chatroomId: number) => Promise<void>;
     clearAll: () => void;
     setUnreadCount: (count: number) => void;
-    setNotificationModalOpen: (isOpen: boolean) => void;
     sendHintNotification: (hintData: HintData) => Promise<void>;
 }
 
@@ -74,37 +71,30 @@ export const useNotificationStore = create<NotificationStore>((set, get) => {
         isLoading: false,
         isPolling: false,
         isSSEConnected: false,
-        useSSE: true,
-        isNotificationModalOpen: false,
+        useSSE: true, // 기본값은 폴링
         
         fetchNotifications: async () => {
             try {
                 set({ isLoading: true });
                 
-                // 알림창이 열려있을 때만 전체 알림 목록을 가져옴
-                if (get().isNotificationModalOpen) {
-                    // authenticatedFetch를 사용하여 토큰 자동 갱신 처리
-                    const response = await useAuthStore.getState().authenticatedFetch('https://i13e202.p.ssafy.io/be/api/notifications');
-                    
-                    if (response.ok) {
-                        const data: NotificationResponse = await response.json();
-                        // const totalUnread = data.results.reduce((sum, notif) => sum + notif.unreadCount, 0);
-                        const totalUnread = data.totalUnread;
-                        set({ 
-                            notifications: data.results,
-                            unreadCount: totalUnread
-                        });
-                    } else if (response.status === 401) {
-                        console.log('❌ 토큰이 만료되어 알림 수신을 중지합니다.');
-                        if (get().useSSE) {
-                            get().stopSSE();
-                        } else {
-                            get().stopPolling();
-                        }
+                // authenticatedFetch를 사용하여 토큰 자동 갱신 처리
+                const response = await useAuthStore.getState().authenticatedFetch('https://i13e202.p.ssafy.io/be/api/notifications');
+                
+                if (response.ok) {
+                    const data: NotificationResponse = await response.json();
+                    // const totalUnread = data.results.reduce((sum, notif) => sum + notif.unreadCount, 0);
+                    const totalUnread = data.totalUnread;
+                    set({ 
+                        notifications: data.results,
+                        unreadCount: totalUnread
+                    });
+                } else if (response.status === 401) {
+                    console.log('❌ 토큰이 만료되어 알림 수신을 중지합니다.');
+                    if (get().useSSE) {
+                        get().stopSSE();
+                    } else {
+                        get().stopPolling();
                     }
-                } else {
-                    // 알림창이 닫혀있을 때는 카운트만 가져옴
-                    await get().fetchNotificationCount();
                 }
             } catch (error) {
                 console.error('Failed to fetch notifications:', error);
@@ -202,14 +192,8 @@ export const useNotificationStore = create<NotificationStore>((set, get) => {
                 
                 eventSource.addEventListener('notification', (event) => {
                     console.log('🔔 알림 이벤트 수신:', event);
-                    // notification 이벤트 수신 시 알림창 상태에 따라 다른 처리
-                    if (get().isNotificationModalOpen) {
-                        // 알림창이 열려있을 때는 전체 알림 목록 새로고침
-                        get().fetchNotifications();
-                    } else {
-                        // 알림창이 닫혀있을 때는 카운트만 새로고침
-                        get().fetchNotificationCount();
-                    }
+                    // notification 이벤트 수신 시 알림 목록 새로고침
+                    get().fetchNotifications();
                 });
 
                 eventSource.addEventListener('hint', (event: any) => {
@@ -294,14 +278,13 @@ export const useNotificationStore = create<NotificationStore>((set, get) => {
         
         markAsRead: (id) => set((state) => {
             const notification = state.notifications.find(notif => notif.id === id);
-            // const unreadCountToSubtract = notification ? notification.unreadCount : 0;
+            const unreadCountToSubtract = notification ? notification.unreadCount : 0;
             
             return {
                 notifications: state.notifications.map(notif => 
                     notif.id === id ? { ...notif, unreadCount: 0 } : notif
                 ),
-                // unreadCount: Math.max(0, state.unreadCount - unreadCountToSubtract)
-                unreadCount: Math.max(0, state.unreadCount - 1)
+                unreadCount: Math.max(0, state.unreadCount - unreadCountToSubtract)
             };
         }),
         
@@ -315,14 +298,8 @@ export const useNotificationStore = create<NotificationStore>((set, get) => {
 
                 if (response.ok) {
                     console.log('✅ 채팅방 ID 관련 알림 읽음 처리 성공');
-                    // 알림 읽음 처리 후 알림창 상태에 따라 다른 처리
-                    if (get().isNotificationModalOpen) {
-                        // 알림창이 열려있을 때는 전체 알림 목록 새로고침
-                        get().fetchNotifications();
-                    } else {
-                        // 알림창이 닫혀있을 때는 카운트만 새로고침
-                        get().fetchNotificationCount();
-                    }
+                    // 알림 목록 새로고침 (채팅방 ID로 관련된 알림만 읽음 처리되므로 전체 목록 새로고침)
+                    get().fetchNotifications();
                 } else {
                     console.error('❌ 채팅방 ID 관련 알림 읽음 처리 실패:', response.status);
                 }
@@ -349,36 +326,14 @@ export const useNotificationStore = create<NotificationStore>((set, get) => {
 
                 if (response.ok) {
                     console.log('✅ 힌트 알림 전송 성공');
-                    // 알림 전송 성공 후 알림창 상태에 따라 다른 처리
-                    if (get().isNotificationModalOpen) {
-                        // 알림창이 열려있을 때는 전체 알림 목록 새로고침
-                        get().fetchNotifications();
-                    } else {
-                        // 알림창이 닫혀있을 때는 카운트만 새로고침
-                        get().fetchNotificationCount();
-                    }
+                    // 알림 전송 성공 후 알림 목록 새로고침
+                    get().fetchNotifications();
                 } else {
                     console.error('❌ 힌트 알림 전송 실패:', response.status);
                 }
             } catch (error) {
                 console.error('❌ 힌트 알림 전송 중 오류:', error);
             }
-        },
-
-        fetchNotificationCount: async () => {
-            try {
-                const response = await useAuthStore.getState().authenticatedFetch('https://i13e202.p.ssafy.io/be/api/notifications/count');
-                if (response.ok) {
-                    const data = await response.json();
-                    set({ unreadCount: data.totalUnread });
-                } else {
-                    console.error('❌ 알림 카운트 조회 실패:', response.status);
-                }
-            } catch (error) {
-                console.error('❌ 알림 카운트 조회 중 오류:', error);
-            }
-        },
-
-        setNotificationModalOpen: (isOpen) => set({ isNotificationModalOpen: isOpen })
+        }
     };
 });
