@@ -9,6 +9,7 @@ import TrackingNumberModal from '@/components/chat/modals/TrackingForm'
 import { PaymentCheckoutPage } from '@/components/chat/modals/tossPay/PaymentCheckout'
 import PurchaseConfirm from '@/components/chat/modals/PurchaseConfirm'
 import { useReservationStore } from '@/stores/chatting/reservationStore'
+import FinalPriceModal  from "@/components/chat/modals/FinalPriceForm"
 
 import AddressSelectModal, { AddressItem } from '@/components/chat/modals/DeliverySelectForm'
 import Link from 'next/link';
@@ -437,11 +438,11 @@ const StartVideoCallModal = ({ message }: { message: ChatMessage }) => {
     }
 
   // chatInfo가 로드되지 않았거나 seller가 아니면 모달을 보이지 않음
-  if (!chatInfo || !isSeller) {
+  if (!isSeller) {
     return null;
   }
-
-  return (
+  else {
+    return (
     <>
     <div className="w-[400px] p-6 rounded-[30px] border-2 border-black">
       <div className="flex flex-col items-center justify-between">
@@ -473,41 +474,20 @@ const StartVideoCallModal = ({ message }: { message: ChatMessage }) => {
       </div>
 
       {/* 🔽 포탈로 finalPriceForm 띄우기 */}
-      <OverlayPortal open={open} onClose={handleClose}>
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-          <div className="bg-white p-6 rounded-[20px] border-2 border-black w-[400px]">
-            <div className="flex flex-col items-center gap-4">
-              <h3 className="text-lg font-bold text-black">최종 거래 가격 설정</h3>
-              <div className="w-full">
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  거래 가격 (원)
-                </label>
-                <input
-                  type="number"
-                  value={finalPrice}
-                  onChange={(e) => setFinalPriceLocal(e.target.value === '' ? '' : Number(e.target.value))}
-                  placeholder="가격을 입력하세요"
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                />
-              </div>
-              <div className="flex gap-3 w-full">
-                <button
-                  onClick={handleClose}
-                  className="flex-1 py-2 px-4 bg-gray-300 text-black rounded-lg hover:bg-gray-400 transition-colors"
-                >
-                  취소
-                </button>
-                <button
-                  onClick={handleRequest}
-                  className="flex-1 py-2 px-4 bg-[#fce94f] text-black rounded-lg hover:bg-yellow-400 transition-colors font-bold"
-                >
-                  요청하기
-                </button>
-              </div>
+        <OverlayPortal open={open} onClose={handleClose}>
+          {/* 배경 딤 + 바깥 클릭 시 닫힘 */}
+          <div
+            className="fixed inset-0 bg-black/50 flex items-center justify-center z-50"
+            onClick={handleClose}
+            role="dialog"
+            aria-modal="true"
+          >
+            {/* 모달 영역 클릭은 버블 막기 */}
+            <div onClick={(e) => e.stopPropagation()}>
+              <FinalPriceModal onClose={handleClose} />
             </div>
           </div>
-        </div>
-      </OverlayPortal>
+        </OverlayPortal>
 
 
     </div>
@@ -524,6 +504,8 @@ const StartVideoCallModal = ({ message }: { message: ChatMessage }) => {
     </>
 
   )
+  }
+  
 }
 
 
