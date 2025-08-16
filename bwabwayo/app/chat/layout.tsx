@@ -116,8 +116,31 @@ export default function ChatLayout({ children }: { children: React.ReactNode }) 
     }
     
     loadInitialRoomList()
-  }, []); // 빈 배열로 한 번만 실행
+  }, [getRoomList])
 
+  // 탭 활성화 상태 감지 및 알림 자동 읽음 처리
+  useEffect(() => {
+    if (!currentRoomId) return;
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        // 탭이 활성화되었을 때 현재 채팅방의 알림을 자동으로 읽음 처리
+        markChatAsRead(currentRoomId);
+      }
+    };
+
+    // 페이지 로드 시 즉시 실행 (현재 탭이 활성화된 상태)
+    if (document.visibilityState === 'visible') {
+      markChatAsRead(currentRoomId);
+    }
+
+    // 탭 활성화 상태 변경 이벤트 리스너 등록
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
+  }, [currentRoomId, markChatAsRead]);
 
   // 채팅방 선택 시
   const handleChatRoomSelect = async (chatRoom: ChatRoom) => {
@@ -141,7 +164,7 @@ export default function ChatLayout({ children }: { children: React.ReactNode }) 
 
   // roomList 변경 감지 로깅
   useEffect(() => {
-    // console.log('📋 roomList 업데이트됨:', roomList?.length, '개');
+    // console.log('📋 ChatLayout: roomList 변경 감지:', roomList.length);
   }, [roomList]);
 
   return (

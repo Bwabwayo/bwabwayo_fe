@@ -62,8 +62,11 @@ export default function ChatRoomPage() {
     stompClient,
     isConnecting,
     subscribeToRoom,
-    unsubscribeFromRoom
-
+    unsubscribeFromRoom,
+    videoRoomId,
+    openVideoChat,
+    closeVideoChat,
+    isVideoChatOpen
   } = useChatRoomStore()
   const { closePaymentModal } = useModalStore()
   const { markChatAsRead } = useNotificationStore()
@@ -85,13 +88,6 @@ export default function ChatRoomPage() {
   const closeHeaderModal = () => setIsHeaderModalOpen(false);
   const openReportModal = () => setIsReportModalOpen(true);
   const closeReportModal = () => setIsReportModalOpen(false);
-
-  const {
-    videoRoomId,
-    openVideoChat,
-    closeVideoChat,
-    isVideoChatOpen,
-  } = useChatRoomStore();
 
   // 화상 채팅 버튼 클릭 시 openVideoChat 호출
   const handleVideoButtonClick = () => {
@@ -145,6 +141,8 @@ export default function ChatRoomPage() {
     clearMessages();
     setIsInitialized(false);
   }, [roomId]);
+
+
 
   // currentSelectedRoom이 설정되면 해당 채팅방으로 초기화
   useEffect(() => {

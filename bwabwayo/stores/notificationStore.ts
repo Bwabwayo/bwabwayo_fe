@@ -34,6 +34,8 @@ interface NotificationStore {
     markChatAsRead: (chatroomId: number) => Promise<void>;
     clearAll: () => void;
     setUnreadCount: (count: number) => void;
+    // 새로운 함수 추가
+    checkAndMarkChatNotification: (chatroomId: number) => Promise<void>;
 }
 
 export const useNotificationStore = create<NotificationStore>((set, get) => {
@@ -45,6 +47,39 @@ export const useNotificationStore = create<NotificationStore>((set, get) => {
         if (isSSEConnected) {
             console.log('🔄 토큰 갱신 성공, SSE 재연결');
             get().startSSE();
+        }
+    };
+
+    // 현재 활성화된 채팅방 ID를 가져오는 함수
+    const getCurrentChatRoomId = (): number | null => {
+        if (typeof window === 'undefined') return null;
+        
+        const pathname = window.location.pathname;
+        const chatRoomMatch = pathname.match(/^\/chat\/(\d+)$/);
+        
+        if (chatRoomMatch) {
+            return parseInt(chatRoomMatch[1], 10);
+        }
+        
+        return null;
+    };
+
+    // 탭이 활성화되어 있고 현재 채팅방에 있다면 알림을 자동으로 읽는 함수
+    const autoMarkChatNotificationAsRead = async (chatroomId: number) => {
+        // 탭이 활성화되어 있는지 확인
+        if (document.visibilityState !== 'visible') {
+            return;
+        }
+
+        // 현재 URL이 해당 채팅방인지 확인
+        const currentRoomId = getCurrentChatRoomId();
+        if (currentRoomId === chatroomId) {
+            try {
+                console.log(`🔔 현재 활성화된 채팅방(${chatroomId})의 알림을 자동으로 읽음 처리합니다.`);
+                await get().markChatAsRead(chatroomId);
+            } catch (error) {
+                console.error('❌ 자동 알림 읽음 처리 실패:', error);
+            }
         }
     };
     
@@ -136,6 +171,7 @@ export const useNotificationStore = create<NotificationStore>((set, get) => {
                 
                 eventSource.addEventListener('notification', (event) => {
                     console.log('🔔 알림 이벤트 수신:', event);
+                    
                     // notification 이벤트 수신 시 읽지 않은 알림 수만 새로고침
                     get().fetchUnreadCount();
                 });
@@ -215,6 +251,11 @@ export const useNotificationStore = create<NotificationStore>((set, get) => {
             } catch (error) {
                 console.error('❌ 채팅방 알림 읽음 처리 중 오류:', error);
             }
+        },
+
+        // 새로운 함수: 채팅방 알림 확인 및 자동 읽음 처리
+        checkAndMarkChatNotification: async (chatroomId: number) => {
+            await autoMarkChatNotificationAsRead(chatroomId);
         },
         
         clearAll: () => set({
