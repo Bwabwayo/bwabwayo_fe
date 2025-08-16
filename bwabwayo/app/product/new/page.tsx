@@ -331,7 +331,7 @@ export default function CreateProductPage() {
   const selectedMajorObject = categories.find(c => c.categoryName === majorCategory);
 
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen pb-10">
       {showAlert && (
         <div className="fixed inset-0  bg-opacity-50 flex justify-center items-center z-50">
           <div className="bg-white p-6 rounded-lg shadow-xl text-center">
@@ -376,7 +376,7 @@ export default function CreateProductPage() {
             />
             {imgPreviews.map((preview, index) => (
               <div key={preview} className="relative flex-shrink-0 w-24 h-24 rounded-lg overflow-hidden">
-                <img src={preview} alt={`이미지 미리보기 ${index + 1}`} className="object-cover" />
+                <img src={preview} alt={`이미지 미리보기 ${index + 1}`} className="object-cover w-full h-full" />
                 <button
                   type="button"
                   onClick={() => handleDeleteImage(index)}
@@ -389,22 +389,22 @@ export default function CreateProductPage() {
               </div>
             ))}
           </div>
-          <p className="text-sm text-gray-500">상품 이미지를 등록해주세요.<br/>첫 번째 사진이 대표 이미지로 사용됩니다.</p>
+          <p className="text-md text-gray-500">상품 이미지를 등록해주세요.<br/>첫 번째 사진이 대표 이미지로 사용됩니다.</p>
         </form>
 
 
         {/* 상품 정보 입력 Form */}
         <form onSubmit={handleSubmit} className="space-y-10">
           <section> {/* 상품명 */}
-            <label htmlFor="productName" className="block text-base font-semibold text-gray-800 mb-2">상품명 <span className="text-red-500">*</span></label>
-            <input type="text" id="productName" value={productName} onChange={(e) => setProductName(e.target.value)} className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm p-3 bg-white" placeholder="상품명을 입력해주세요." />
+            <label htmlFor="productName" className="block text-xl font-semibold text-gray-800 mb-2">상품명 <span className="text-red-500">*</span></label>
+            <input type="text" id="productName" value={productName} onChange={(e) => setProductName(e.target.value)} className="mt-1 block w-full rounded-full border-1 border-[#eee] focus:border-blue-500 focus:ring-blue-500 text-md py-3 px-5 bg-white" placeholder="상품명을 입력해주세요." />
           </section>
 
           <section className="grid grid-cols-1 md:grid-cols-3 gap-4 items-start">
             <div className="bg-white border border-gray-200 rounded-lg h-60 overflow-y-auto">
               <ul>
                 {categories.map(cat => (
-                  <li key={cat.categoryName} onClick={() => handleMajorCategorySelect(cat.categoryName)} className={`px-4 py-3 text-sm cursor-pointer ${majorCategory === cat.categoryName ? 'font-bold bg-blue-50 text-blue-600' : 'hover:bg-gray-100'}`}>{cat.categoryName}</li>
+                  <li key={cat.categoryName} onClick={() => handleMajorCategorySelect(cat.categoryName)} className={`px-4 py-3 text-md cursor-pointer ${majorCategory === cat.categoryName ? 'font-bold bg-[#ffe2a4]' : 'hover:bg-gray-100'}`}>{cat.categoryName}</li>
                 ))}
               </ul>
             </div>
@@ -412,7 +412,7 @@ export default function CreateProductPage() {
               <ul>
                 {selectedMajorObject && selectedMajorObject.subCategories.length > 0 ? (
                   selectedMajorObject.subCategories.map(subCat => (
-                    <li key={subCat.categoryName} onClick={() => setMinorCategory(subCat.categoryName)} className={`px-4 py-3 text-sm cursor-pointer ${minorCategory === subCat.categoryName ? 'font-bold bg-blue-50 text-blue-600' : 'hover:bg-gray-100'}`}>{subCat.categoryName}</li>
+                    <li key={subCat.categoryName} onClick={() => setMinorCategory(subCat.categoryName)} className={`px-4 py-3 text-md cursor-pointer ${minorCategory === subCat.categoryName ? 'font-bold bg-[#ffe2a4]' : 'hover:bg-gray-100'}`}>{subCat.categoryName}</li>
                   ))
                 ) : (
                   <li className="px-4 py-2 text-sm text-gray-400">소분류가 없습니다.</li>
@@ -424,7 +424,7 @@ export default function CreateProductPage() {
                 type="button"
                 onClick={handleGenerateAiTemplate}
                 disabled={aiLoading || (!minorCategory && majorCategory !== '기타')}
-                className="w-full bg-blue-600 text-white font-bold px-4 py-2 rounded-lg hover:bg-blue-700 transition text-sm disabled:bg-gray-400 disabled:cursor-not-allowed"
+                className="w-full border-2 border-black bg-[#FFAE00] font-bold px-4 py-3 rounded-full cursor-pointer transition text-sm disabled:bg-gray-400 disabled:cursor-not-allowed"
               >
                 {aiLoading ? 'AI가 생성 중...' : 'AI 템플릿 생성'}
               </button>
@@ -434,10 +434,10 @@ export default function CreateProductPage() {
 
           <section> {/* 판매 가격 */}
             <div className="flex justify-between items-center mb-2">
-              <label htmlFor="price" className="block text-base font-semibold text-gray-800">판매가격 <span className="text-red-500">*</span></label>
+              <label htmlFor="price" className="block text-xl font-semibold text-gray-800">판매가격 <span className="text-red-500">*</span></label>
               <div className="flex items-center">
                 <input id="negotiable" type="checkbox" checked={isNegotiable} onChange={(e) => setIsNegotiable(e.target.checked)} className="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500 bg-white" />
-                <label htmlFor="negotiable" className="ml-2 block text-sm text-gray-700">네고가능</label>
+                <label htmlFor="negotiable" className="ml-2 block text-md text-gray-700">네고가능</label>
               </div>
             </div>
             <div className="relative"><input type="text" id="price" value={price} onChange={(e) => {
@@ -451,29 +451,30 @@ export default function CreateProductPage() {
                   setPrice(formatNumber(value));
                 }
               }
-            }} className="block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm p-3 pr-8 bg-white" placeholder="판매가격을 입력해주세요." /><span className="absolute inset-y-0 right-0 pr-3 flex items-center text-sm text-gray-500">원</span></div>
+            }} className="block w-full rounded-full border-1 border-[#eee] focus:border-blue-500 focus:ring-blue-500 text-md py-3 px-5 bg-white" placeholder="판매가격을 입력해주세요." /><span className="absolute inset-y-0 right-0 pr-3 flex items-center text-md text-gray-500">원</span></div>
           </section>
 
           <section> {/* 게시물 내용 */}
-            <label htmlFor="description" className="block text-base font-semibold text-gray-800 mb-2">상품 설명 <span className="text-red-500">*</span></label>
+            <label htmlFor="description" className="block text-xl font-semibold text-gray-800 mb-2">상품 설명 <span className="text-red-500">*</span></label>
             <textarea
               id="description"
               rows={10}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm p-3 bg-white"
+              className="mt-1 block w-full rounded-2xl border-1 border-[#eee] focus:border-blue-500 focus:ring-blue-500 text-md py-3 px-5 bg-white"
               placeholder={`- 상품명(브랜드)
-            - 구매 시기 (년, 월, 일)
-            - 착용 기간
-            - 오염 여부
-            - 하자 여부
-            * 실제 촬영한 사진과 함께 상세 정보를 입력해주세요.
-            * 카카오톡 아이디 첨부 시 게시물 삭제 및 이용제재 처리될 수 있어요.`}
+- 구매 시기 (년, 월, 일)
+- 착용 기간
+- 오염 여부
+- 하자 여부
+* 실제 촬영한 사진과 함께 상세 정보를 입력해주세요.
+* 카카오톡 아이디 첨부 시 게시물 삭제 및 이용제재 처리될 수 있어요.`
+              }
             />
           </section>
 
           <section> {/* 거래 방법 */}
-            <h3 className="text-base font-semibold text-gray-800 mb-3">거래방법 <span className="text-red-500">*</span></h3>
+            <h3 className="text-xl font-semibold text-gray-800 mb-3">거래방법 <span className="text-red-500">*</span></h3>
             <div className="flex items-center space-x-6">
                 <div className="flex items-center"><input id="delivery" name="delivery" type="checkbox" checked={tradeMethods.delivery} onChange={handleTradeMethodChange} className="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500 bg-white" /><label htmlFor="delivery" className="ml-2 block text-sm text-gray-700">택배거래</label></div>
                 <div className="flex items-center"><input id="direct" name="direct" type="checkbox" checked={tradeMethods.direct} onChange={handleTradeMethodChange} className="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500 bg-white" /><label htmlFor="direct" className="ml-2 block text-sm text-gray-700">직거래</label></div>
@@ -485,7 +486,7 @@ export default function CreateProductPage() {
           </section>
 
           <section> {/* 배송비 설정 */}
-            <label htmlFor="shippingCost" className="block text-base font-semibold text-gray-800 mb-2">배송비 설정</label>
+            <label htmlFor="shippingCost" className="block text-xl font-semibold text-gray-800 mb-2">배송비 설정</label>
             <div className="relative"><input type="text" id="shippingCost" value={shippingCost} onChange={(e) => {
               const value = e.target.value.replace(/,/g, '');
               if (value === '' || !isNaN(Number(value))) {
@@ -497,15 +498,15 @@ export default function CreateProductPage() {
                   setShippingCost(formatNumber(value));
                 }
               }
-            }} className="block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm p-3 pr-8 bg-white" placeholder="배송비를 입력해주세요." /><span className="absolute inset-y-0 right-0 pr-3 flex items-center text-sm text-gray-500">원</span></div>
+            }} className="block w-full rounded-full border-1 border-[#eee] focus:border-blue-500 focus:ring-blue-500 text-md py-3 px-5 bg-white" placeholder="배송비를 입력해주세요." /><span className="absolute inset-y-0 right-3 pr-3 flex items-center text-md text-gray-500">원</span></div>
           </section>
 
-          <section className="border-t border-gray-200 pt-8 space-y-6"> {/* 약관 동의 및 등록 버튼 */}
-            <div className="flex items-start">
+          <section className="pt-8 space-y-6"> {/* 약관 동의 및 등록 버튼 */}
+            <div className="flex items-start justify-center">
               <div className="flex items-center h-5"><input id="terms" type="checkbox" checked={termsAgreed} onChange={(e) => setTermsAgreed(e.target.checked)} className="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500 bg-white" /></div>
-              <div className="ml-3 text-sm"><label htmlFor="terms" className="font-medium text-gray-700 flex items-center"><CheckIcon className="w-5 h-5 text-green-500 mr-1" />판매 정보가 실제 상품과 다를 경우, 책임은 판매자에게 있음을 동의합니다.</label></div>
+              <div className="ml-3 text-md"><label htmlFor="terms" className="font-medium text-gray-700 flex items-center"><CheckIcon className="w-5 h-5 text-green-500 mr-1" />판매 정보가 실제 상품과 다를 경우, 책임은 판매자에게 있음을 동의합니다.</label></div>
             </div>
-            <button type="submit" className="w-full bg-blue-600 text-white font-bold py-4 px-6 rounded-lg hover:bg-blue-700 transition text-lg disabled:bg-gray-400" disabled={!termsAgreed || isSubmitting}>{isSubmitting ? '등록 중...' : '판매글 등록'}</button>
+            <button type="submit" className="flex justify-center w-60 mx-auto border-2 border-black bg-[#FFAE00] font-bold py-3 px-6 rounded-full cursor-pointer transition text-md disabled:bg-gray-400" disabled={!termsAgreed || isSubmitting}>{isSubmitting ? '등록 중...' : '판매글 등록'}</button>
           </section>
         </form>
       </main>
