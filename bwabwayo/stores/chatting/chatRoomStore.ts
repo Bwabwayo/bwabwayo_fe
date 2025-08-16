@@ -2,7 +2,6 @@ import { create } from 'zustand'
 import * as StompJs from '@stomp/stompjs'
 import SockJS from 'sockjs-client'
 import { useAuthStore } from '../auth/authStore'
-import { useNotificationStore } from '../notificationStore'
 
 interface RoomInfo {
   roomId: number
@@ -373,20 +372,6 @@ export const useChatRoomStore = create<ChatRoomStore>((set, get) => ({
 
       // 새 메시지를 추가하고 즉시 UI 업데이트
       const updatedMessages = [...currentMessages, msg];
-
-      // 새 메시지가 추가되면 해당 채팅방의 알림을 즉시 읽음 처리
-      if (msg.roomId && !isMine) {
-        // 내가 보낸 메시지가 아닌 경우에만 알림 읽음 처리
-        setTimeout(() => {
-          try {
-            const { markAsReadByChatroomId } = useNotificationStore.getState();
-            console.log(`🔔 채팅방 ${msg.roomId} 새 메시지 수신, 관련 알림 즉시 읽음 처리`);
-            markAsReadByChatroomId(msg.roomId);
-          } catch (error) {
-            console.error('알림 읽음 처리 중 오류:', error);
-          }
-        }, 100); // 100ms 지연으로 비동기 처리
-      }
 
       return {
         messages: updatedMessages
