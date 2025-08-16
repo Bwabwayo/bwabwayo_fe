@@ -400,7 +400,7 @@ export default function CreateProductPage() {
             <input type="text" id="productName" value={productName} onChange={(e) => setProductName(e.target.value)} className="mt-1 block w-full rounded-full border-1 border-[#eee] focus:border-blue-500 focus:ring-blue-500 text-md py-3 px-5 bg-white" placeholder="상품명을 입력해주세요." />
           </section>
 
-          <section className="grid grid-cols-1 md:grid-cols-3 gap-4 items-start">
+          <section className="grid grid-cols-1 md:grid-cols-3 items-center">
             <div className="bg-white border border-gray-200 rounded-lg h-60 overflow-y-auto">
               <ul>
                 {categories.map(cat => (
@@ -419,12 +419,19 @@ export default function CreateProductPage() {
                 )}
               </ul>
             </div>
-            <div>
+            <div className="flex flex-col items-center justify-center gap-4 ml-6">
+              <div className="flex items-center gap-4">
+                <div className="w-30"><img src={`${process.env.NEXT_PUBLIC_PUBLIC_URL}/image/ai-add-product.png`} alt="" className="w-full h-full" /></div>
+                <div className="">
+                  <h1 className="text-lg font-semibold text-gray-800 mb-1">상품 설명이 자동으로!</h1>
+                  <p className="text-md text-gray-500">카테고리를 입력하면 자동으로 상품 설명을 채워줘요</p>
+                </div>
+              </div>
               <button
                 type="button"
                 onClick={handleGenerateAiTemplate}
                 disabled={aiLoading || (!minorCategory && majorCategory !== '기타')}
-                className="w-full border-2 border-black bg-[#FFAE00] font-bold px-4 py-3 rounded-full cursor-pointer transition text-sm disabled:bg-gray-400 disabled:cursor-not-allowed"
+                className="w-40 border-2 border-black bg-[#FFAE00] font-bold px-4 py-3 rounded-full cursor-pointer transition text-sm disabled:bg-gray-400 disabled:cursor-not-allowed"
               >
                 {aiLoading ? 'AI가 생성 중...' : 'AI 템플릿 생성'}
               </button>
