@@ -81,6 +81,10 @@ export const useNotificationStore = create<NotificationStore>((set, get) => {
         },
 
         fetchUnreadCount: async () => {
+            const token = useAuthStore.getState().getToken();
+            const isLoggedIn = useAuthStore.getState().isLoggedIn;
+            const isSignupRequired = useAuthStore.getState().isSignupRequired;
+            if (!token || !isLoggedIn || isSignupRequired) return; // 이중 방어: 조건 불충분 시 API 호출하지 않음
             try {
                 // authenticatedFetch를 사용하여 토큰 자동 갱신 처리
                 const response = await useAuthStore.getState().authenticatedFetch('https://i13e202.p.ssafy.io/be/api/notifications/count');
