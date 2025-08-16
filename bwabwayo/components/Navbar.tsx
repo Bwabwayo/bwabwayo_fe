@@ -59,7 +59,9 @@ export default function Navbar() {
     useEffect(() => {
         // ✅ 1. 로그인 상태이면서 회원가입이 완료된 경우에만 알림 관련 API를 호출하도록 가드를 추가합니다.
         const token = getToken();
+        console.log(isLoggedIn, isSignupRequired, token)
         if (isLoggedIn && !isSignupRequired && token) {
+            console.log("알림 호출")
             if (showNotifications) {
                 // 드롭다운이 열려있을 때는 전체 알림 목록을 가져옴
                 fetchNotifications();
