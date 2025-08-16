@@ -12,6 +12,7 @@ interface AuthStore {
   isLoggedIn: boolean
   globalToken: string | null  // 전역 토큰 변수 추가
   isAdmin: boolean  // 관리자 권한 상태 추가
+  isSignupRequired: boolean // 회원가입 미완료 상태 추가
   
   // 토큰 관리
   setToken: (token: string | null) => void
@@ -30,6 +31,7 @@ interface AuthStore {
   
   // 고급 인증된 fetch 요청 (토큰 갱신, 재시도, 큐 처리 포함)
   authenticatedFetch: (url: string, options?: RequestInit) => Promise<Response>
+  setSignupRequired: (required: boolean) => void // 회원가입 미완료 상태 설정
 }
 
 // 토큰 갱신 관련 전역 상태
@@ -93,12 +95,14 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
   isLoggedIn: false,
   globalToken: null, // 전역 토큰 초기화
   isAdmin: false, // 관리자 권한 초기화
+  isSignupRequired: false, // 회원가입 미완료 초기화
 
   // 토큰 설정
   setToken: (token: string | null) => {
     set({ 
       token,
-      isLoggedIn: !!token 
+      isLoggedIn: !!token,
+      isSignupRequired: false // 토큰 저장 시 기본적으로 회원가입 완료로 간주
     })
     
     // localStorage에도 저장
@@ -138,7 +142,8 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
       token: null, 
       isLoggedIn: false,
       globalToken: null,  // 전역 토큰도 정리
-      isAdmin: false  // 관리자 권한도 정리
+      isAdmin: false,  // 관리자 권한도 정리
+      isSignupRequired: false // 로그아웃 시 회원가입 미완료도 초기화
     })
     if (typeof window !== 'undefined') {
       localStorage.removeItem('accessToken')
@@ -322,4 +327,5 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
 
     return makeRequest(url, options)
   },
+  setSignupRequired: (required: boolean) => set({ isSignupRequired: required }),
 }))
