@@ -8,7 +8,7 @@ import { useSignupStore } from '@/stores/signUpStore'
 function CallbackHandler() {
   const router = useRouter()
   const searchParams = useSearchParams()
-  const { setToken, setAdminStatus, authenticatedFetch } = useAuthStore()
+  const { setToken, setAdminStatus, authenticatedFetch, setSignupRequired } = useAuthStore();
   const accessToken = searchParams?.get('accessToken')
   const isNewUser = searchParams?.get('isNewUser')
   const isAdmin = searchParams?.get('isAdmin')
@@ -28,7 +28,8 @@ function CallbackHandler() {
         // store에 저장
         if (accessToken && id) {
           setSocialInfo({ token: accessToken, id });
-          setToken(accessToken); // 신규 유저도 accessToken을 authStore에 저장
+          setToken(accessToken, true); // 회원가입 미완료 상태로 저장
+          setSignupRequired(true); // (중복이지만 안전하게)
           console.log('콜백: setSocialInfo', { token: accessToken, id });
         }
         if (email) {
@@ -56,7 +57,8 @@ function CallbackHandler() {
 
           // 요청 성공 후, authStore의 setToken 액션을 호출하여 상태를 업데이트하고
           // accessToken을 localStorage에 저장합니다.
-          setToken(accessToken)
+          setToken(accessToken, false); // 회원가입 완료 상태로 저장
+          setSignupRequired(false);
           
           // 기존 유저인 경우에만 관리자 권한 설정
           if (isAdmin === 'true') {

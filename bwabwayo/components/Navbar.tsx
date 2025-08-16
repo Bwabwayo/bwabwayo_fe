@@ -20,7 +20,7 @@ export default function Navbar() {
     const [showCategory, setShowCategory] = useState(false); // 카테고리 표시 상태
     const [showNotifications, setShowNotifications] = useState(false); // 알림 드롭다운 상태
 
-    const { isLoggedIn, isAdmin, logout, initializeAuth, authenticatedFetch, getToken } = useAuthStore(); // 새로운 authStore 사용
+    const { isLoggedIn, isAdmin, logout, initializeAuth, authenticatedFetch, getToken, isSignupRequired } = useAuthStore(); // 새로운 authStore 사용
     const { openLoginModal } = useModalStore();
     const { unreadCount, fetchNotifications, startSSE, stopSSE, isSSEConnected } = useNotificationStore();
     const [isScrolled, setIsScrolled] = useState(false) // 스크롤 상태 추가
@@ -57,18 +57,17 @@ export default function Navbar() {
 
     // 알림 드롭다운 상태에 따른 API 호출 관리
     useEffect(() => {
-        // ✅ 1. 로그인 상태일 때만 알림 관련 API를 호출하도록 가드를 추가합니다.
-    if (isLoggedIn) {
-        if (showNotifications) {
-            // 드롭다운이 열려있을 때는 전체 알림 목록을 가져옴
-            fetchNotifications();
-        } else {
-            // 드롭다운이 닫혀있을 때는 읽지 않은 알림 수만 가져옴
-            useNotificationStore.getState().fetchUnreadCount();
+        // ✅ 1. 로그인 상태이면서 회원가입이 완료된 경우에만 알림 관련 API를 호출하도록 가드를 추가합니다.
+        if (isLoggedIn && !isSignupRequired) {
+            if (showNotifications) {
+                // 드롭다운이 열려있을 때는 전체 알림 목록을 가져옴
+                fetchNotifications();
+            } else {
+                // 드롭다운이 닫혀있을 때는 읽지 않은 알림 수만 가져옴
+                useNotificationStore.getState().fetchUnreadCount();
+            }
         }
-    }
-    // ✅ 2. 의존성 배열에 isLoggedIn을 추가하여 로그인 상태가 변경될 때마다 이 훅이 다시 실행되도록 합니다.
-}, [isLoggedIn, showNotifications, fetchNotifications]);
+    }, [isLoggedIn, isSignupRequired, showNotifications, fetchNotifications]);
 
     // 스크롤 이벤트 리스너 추가
     useEffect(() => {
