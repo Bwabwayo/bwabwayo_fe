@@ -21,13 +21,6 @@ interface NotificationResponse {
     results: Notification[];
 }
 
-interface HintData {
-    receiverId: string;
-    productId: number;
-    chatroomId: number;
-    message: string;
-}
-
 interface NotificationStore {
     notifications: Notification[];
     unreadCount: number;
@@ -43,9 +36,9 @@ interface NotificationStore {
     stopSSE: () => void;
     toggleNotificationMethod: () => void;
     markAsRead: (id: number) => void;
+    markChatAsRead: (chatroomId: number) => Promise<void>; // 추가된 함수
     clearAll: () => void;
     setUnreadCount: (count: number) => void;
-    sendHintNotification: (hintData: HintData) => Promise<void>;
 }
 
 export const useNotificationStore = create<NotificationStore>((set, get) => {
@@ -217,17 +210,6 @@ export const useNotificationStore = create<NotificationStore>((set, get) => {
                     // notification 이벤트 수신 시 읽지 않은 알림 수만 새로고침
                     get().fetchUnreadCount();
                 });
-
-                eventSource.addEventListener('hint', (event: any) => {
-                    console.log('💡 힌트 이벤트 수신:', event);
-                    try {
-                        const hintData = JSON.parse(event.data || '{}');
-                        // hint 이벤트 수신 시 POST 요청으로 알림 전송
-                        get().sendHintNotification(hintData);
-                    } catch (error) {
-                        console.error('❌ 힌트 데이터 파싱 오류:', error);
-                    }
-                });
                 
                 eventSource.onerror = async (error) => {
                     console.error('❌ SSE 연결 오류:', error);
@@ -310,32 +292,31 @@ export const useNotificationStore = create<NotificationStore>((set, get) => {
             };
         }),
         
+        markChatAsRead: async (chatroomId: number) => {
+            try {
+                console.log('📤 채팅방 알림 읽음 처리:', chatroomId);
+                
+                const response = await useAuthStore.getState().authenticatedFetch(`https://i13e202.p.ssafy.io/be/api/notifications/mark/chat/${chatroomId}`, {
+                    method: 'POST',
+                });
+
+                if (response.ok) {
+                    console.log('✅ 채팅방 알림 읽음 처리 성공');
+                    // 채팅방 알림 읽음 처리 성공 후 읽지 않은 알림 수만 새로고침
+                    get().fetchUnreadCount();
+                } else {
+                    console.error('❌ 채팅방 알림 읽음 처리 실패:', response.status);
+                }
+            } catch (error) {
+                console.error('❌ 채팅방 알림 읽음 처리 중 오류:', error);
+            }
+        },
+        
         clearAll: () => set({
             notifications: [],
             unreadCount: 0
         }),
         
-        setUnreadCount: (count) => set({ unreadCount: count }),
-
-        sendHintNotification: async (hintData: HintData) => {
-            try {
-                console.log('📤 힌트 알림 전송:', hintData);
-                
-                const response = await useAuthStore.getState().authenticatedFetch('https://i13e202.p.ssafy.io/be/api/notifications/send', {
-                    method: 'POST',
-                    body: JSON.stringify(hintData),
-                });
-
-                if (response.ok) {
-                    console.log('✅ 힌트 알림 전송 성공');
-                    // 알림 전송 성공 후 읽지 않은 알림 수만 새로고침
-                    get().fetchUnreadCount();
-                } else {
-                    console.error('❌ 힌트 알림 전송 실패:', response.status);
-                }
-            } catch (error) {
-                console.error('❌ 힌트 알림 전송 중 오류:', error);
-            }
-        }
+        setUnreadCount: (count) => set({ unreadCount: count })
     };
 });
