@@ -229,11 +229,7 @@ export default function ChatRoomItem({ chatRoom, roomData, onSelect, isSelected 
               return message.length > 25 ? message.substring(0, 25) + '...' : message;
             })()}
           </p>
-          {(layoutRoom?.unreadCount || regularRoom?.unreadMessagesNum || chatRoom?.unreadCount) && (layoutRoom?.unreadCount || regularRoom?.unreadMessagesNum || chatRoom?.unreadCount || 0) > 0 && (
-            <span className="bg-red-500 text-white text-md rounded-full px-2 py-1 w-[30px] h-[30px] text-center mr-2">
-              {layoutRoom?.unreadCount || regularRoom?.unreadMessagesNum || chatRoom?.unreadCount}
-            </span>
-          )}
+          
         </div>
         <p className="text-md text-gray-400">
           [{layoutRoom?.product?.title || regularRoom?.productName || chatRoom?.product?.title || '상품'}] 상품
