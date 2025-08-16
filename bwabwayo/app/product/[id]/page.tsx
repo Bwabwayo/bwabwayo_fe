@@ -143,14 +143,15 @@ export default function ProductDetailPage() {
     setIsDropdownOpen(false); // 드롭다운 닫기
   };
 
-  useEffect(() => {
-    getProductDetail(productId);
-  }, [getProductDetail, productId]);
-
+  // 기존 상세/유사상품 useEffect를 병렬 호출로 통합
   useEffect(() => {
     setSimilarProducts([]); // 유사상품 초기화로 이전 데이터 깜빡임 방지
-    getSimilarProducts(productId);
-  }, [getSimilarProducts, setSimilarProducts, productId]);
+    // 병렬 호출
+    Promise.all([
+      getProductDetail(productId),
+      getSimilarProducts(productId)
+    ]);
+  }, [getProductDetail, getSimilarProducts, setSimilarProducts, productId]);
 
   // 상품이 변경되면 선택된 이미지 인덱스를 0으로 리셋
   useEffect(() => {

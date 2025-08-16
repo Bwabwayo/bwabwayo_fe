@@ -16,14 +16,20 @@ const KakaoIcon = () => (
 interface LoginModalProps {
   isOpen: boolean;
   onClose: () => void;
+  onLoginSuccess?: () => void; // 추가: 로그인 성공 콜백
 }
 
 
 // --- 로그인 모달 컴포넌트 ---
-const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose }) => {
+const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose, onLoginSuccess }) => {
   // isOpen prop이 false이면 모달을 렌더링하지 않습니다.
   if (!isOpen) return null;
   const kakaoAuthUrl = `http://i13e202.p.ssafy.io/be/oauth2/authorization/kakao`;
+
+  // 실제 소셜 로그인 성공 후 아래 콜백을 호출해야 함 (예시)
+  // if (로그인성공) {
+  //   onLoginSuccess && onLoginSuccess();
+  // }
 
   return (
     // --- 수정된 부분: 모달 오버레이 ---

@@ -28,6 +28,7 @@ function CallbackHandler() {
         // store에 저장
         if (accessToken && id) {
           setSocialInfo({ token: accessToken, id });
+          setToken(accessToken); // 신규 유저도 accessToken을 authStore에 저장
           console.log('콜백: setSocialInfo', { token: accessToken, id });
         }
         if (email) {
