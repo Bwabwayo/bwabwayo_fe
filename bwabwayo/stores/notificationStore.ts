@@ -218,11 +218,10 @@ export const useNotificationStore = create<NotificationStore>((set, get) => {
                     get().fetchUnreadCount();
                 });
 
-                eventSource.addEventListener('hint', (event: Event) => {
+                eventSource.addEventListener('hint', (event: any) => {
                     console.log('💡 힌트 이벤트 수신:', event);
                     try {
-                        const messageEvent = event as MessageEvent;
-                        const hintData = JSON.parse(messageEvent.data || '{}');
+                        const hintData = JSON.parse(event.data || '{}');
                         // hint 이벤트 수신 시 POST 요청으로 알림 전송
                         get().sendHintNotification(hintData);
                     } catch (error) {
