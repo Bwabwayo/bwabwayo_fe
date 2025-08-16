@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { useChatRoomStore } from '@/stores/chatting/chatRoomStore'
 import { useModalStore } from '@/stores/modalStore'
+import { useNotificationStore } from '@/stores/notificationStore'
 import AllModals from '@/components/chat/modals/AllModals'
 import VideoPortal from '@/components/openvidu/VideoPortal'
 import ReservationModal from '@/components/chat/ReservationModal'
@@ -91,12 +92,23 @@ export default function ChatRoomPage() {
     isVideoChatOpen,
   } = useChatRoomStore();
 
+  // 알림 스토어에서 markAsReadByChatroomId 함수 가져오기
+  const { markAsReadByChatroomId } = useNotificationStore();
+
   // 화상 채팅 버튼 클릭 시 openVideoChat 호출
   const handleVideoButtonClick = () => {
     // 현재 선택된 방 ID를 가져오거나 기본값 사용
     const roomId = videoRoomId || 17;
     openVideoChat(roomId);
   };
+
+  // 채팅방 진입 시 관련 알림 읽음 처리
+  useEffect(() => {
+    if (roomId && Number.isFinite(roomId)) {
+      console.log(`🔔 채팅방 ${roomId} 진입, 관련 알림 읽음 처리 시작`);
+      markAsReadByChatroomId(roomId);
+    }
+  }, [roomId, markAsReadByChatroomId]);
 
   useEffect(() => {
     if (!isConnected && !isConnecting) {
