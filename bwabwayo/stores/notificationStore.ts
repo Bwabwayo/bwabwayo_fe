@@ -42,7 +42,6 @@ interface NotificationStore {
     stopSSE: () => void;
     toggleNotificationMethod: () => void;
     markAsRead: (id: number) => void;
-    markAsReadByChatroomId: (chatroomId: number) => Promise<void>;
     clearAll: () => void;
     setUnreadCount: (count: number) => void;
     sendHintNotification: (hintData: HintData) => Promise<void>;
@@ -287,26 +286,6 @@ export const useNotificationStore = create<NotificationStore>((set, get) => {
                 unreadCount: Math.max(0, state.unreadCount - unreadCountToSubtract)
             };
         }),
-        
-        markAsReadByChatroomId: async (chatroomId: number) => {
-            try {
-                console.log(`📤 채팅방 ID ${chatroomId} 관련 알림 읽음 처리`);
-                
-                const response = await useAuthStore.getState().authenticatedFetch(`https://i13e202.p.ssafy.io/be/api/notifications/mark/chat/${chatroomId}`, {
-                    method: 'POST',
-                });
-
-                if (response.ok) {
-                    console.log('✅ 채팅방 ID 관련 알림 읽음 처리 성공');
-                    // 알림 목록 새로고침 (채팅방 ID로 관련된 알림만 읽음 처리되므로 전체 목록 새로고침)
-                    get().fetchNotifications();
-                } else {
-                    console.error('❌ 채팅방 ID 관련 알림 읽음 처리 실패:', response.status);
-                }
-            } catch (error) {
-                console.error('❌ 채팅방 ID 관련 알림 읽음 처리 중 오류:', error);
-            }
-        },
         
         clearAll: () => set({
             notifications: [],

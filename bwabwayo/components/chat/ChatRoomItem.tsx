@@ -1,39 +1,43 @@
-'use client';
-
-import { useNotificationStore } from '@/stores/notificationStore';
-
 // 레이아웃에서 사용하는 ChatRoom 타입과 동일하게 정의
 interface ChatRoom {
-  roomId: number;
-  product: {
-    id: number;
-    title: string;
-    price: number;
-    imageUrl: string;
-  };
-  seller: {
-    id: number;
-    nickname: string;
-    profileImageUrl: string;
-  };
   buyer: {
     id: number;
     nickname: string;
     profileImageUrl: string;
   };
+  lastMessage: {
+    content: string;
+    createdAt: string;
+    isRead: boolean;
+    receiverId: number;
+    roomId: number;
+    senderId: number;
+    type: string;
+  };
+  partnerNickName: string;
+  product: {
+    canDelivery: boolean;
+    canDirect: boolean;
+    canNegotiate: boolean;
+    id: number;
+    imageUrl: string;
+    price: number;
+    saleStatus: string;
+    shippingFee: number;
+    title: string;
+  };
+  roomId: number;
+  seller: {
+    avgRating: number;
+    dealCount: number;
+    id: number;
+    nickname: string;
+    profileImageUrl: string;
+    reviewCount: number;
+  };
+  unreadCount: number;
   userId: number;
   userNickname: string;
-  partnerNickName: string;
-  lastMessage?: {
-    content: string;
-    createdAt: string;
-  };
-  lastChatmessageDto?: {
-    content: string;
-    createdAt: string;
-  };
-  lastMessageTime?: string;
-  unreadCount: number;
 }
 
 interface RoomData {
@@ -70,20 +74,6 @@ interface ChatRoomItemProps {
 export default function ChatRoomItem({ chatRoom, roomData, onSelect, isSelected }: ChatRoomItemProps) {
   const handleClick = async () => {
     console.log(`${roomData?.roomId || chatRoom?.roomId} 채팅방 선택됨`);
-    
-    // 채팅방 선택 시 관련 알림 읽음 처리
-    const { markAsReadByChatroomId } = useNotificationStore.getState();
-    const roomId = roomData?.roomId || chatRoom?.roomId;
-    
-    if (roomId) {
-      try {
-        console.log(`🔔 채팅방 ${roomId} 선택, 관련 알림 읽음 처리`);
-        await markAsReadByChatroomId(roomId);
-      } catch (error) {
-        console.error('알림 읽음 처리 중 오류:', error);
-      }
-    }
-    
     await onSelect?.(roomData as ChatRoom || chatRoom as ChatRoom);
   };
 

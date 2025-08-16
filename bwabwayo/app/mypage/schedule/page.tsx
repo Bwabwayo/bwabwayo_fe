@@ -2,9 +2,7 @@
 
 import React, { useEffect, useState } from "react"
 import { useReservationStore } from "@/stores/chatting/reservationStore";
-import { useNotificationStore } from '@/stores/notificationStore';
 import Link from "next/link";
-import { OverlayPortal } from '@/components/chat/modals/OverlayPortal';
 
 // 날짜 포맷팅 함수
 const formatDate = (dateString: string) => {
@@ -28,19 +26,8 @@ const formatDate = (dateString: string) => {
 
 export default function MyPageVideoTrade() {
   const { getSchedule, videoSchedules, deleteSchedule } = useReservationStore();
-  const { markAsReadByChatroomId } = useNotificationStore();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedVideoUrl, setSelectedVideoUrl] = useState<string | null>(null);
-
-  // 채팅방으로 이동 시 관련 알림 읽음 처리
-  const handleChatRoomClick = async (roomId: number) => {
-    try {
-      console.log(`🔔 채팅방 ${roomId} 이동, 관련 알림 읽음 처리`);
-      await markAsReadByChatroomId(roomId);
-    } catch (error) {
-      console.error('알림 읽음 처리 중 오류:', error);
-    }
-  };
 
   useEffect(() => {
     getSchedule();
@@ -163,7 +150,6 @@ export default function MyPageVideoTrade() {
                        <>
                          <Link 
                            href={`/chat/${trade.roomId}`}
-                           onClick={() => handleChatRoomClick(trade.roomId)}
                            className="flex-1 py-2 px-4 rounded-[20px] text-[14px] font-normal border border-[#eeeeee] bg-white text-black hover:bg-gray-50 text-center"
                          >
                            1:1 채팅방 입장하기
@@ -180,7 +166,6 @@ export default function MyPageVideoTrade() {
                        <>
                          <Link 
                            href={`/chat/${trade.roomId}`}
-                           onClick={() => handleChatRoomClick(trade.roomId)}
                            className="flex-1 py-2 px-4 rounded-[20px] text-[14px] font-normal border border-[#eeeeee] bg-white text-black cursor-pointer hover:bg-gray-50 text-center"
                          >
                            1:1 채팅방 입장하기
