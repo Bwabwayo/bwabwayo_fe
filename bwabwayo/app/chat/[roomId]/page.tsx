@@ -176,7 +176,7 @@ export default function ChatRoomPage() {
 
       initializeChat()
     }
-  }, [currentSelectedRoom, roomId, getMessageHistory, connectStomp, isInitialized, markChatAsRead])
+  }, [currentSelectedRoom, roomId, getMessageHistory, connectStomp, isInitialized])
 
   // STOMP 연결 상태 모니터링
   useEffect(() => {
