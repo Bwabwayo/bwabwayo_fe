@@ -364,6 +364,7 @@ export const useChatRoomStore = create<ChatRoomStore>((set, get) => ({
 
       // 중복 메시지 방지: 더 정확한 체크 (시간 범위를 5초로 확장)
       const isDuplicate = currentMessages.some(existingMsg =>
+        (existingMsg.type ?? '') === (msg.type ?? '') &&  
         existingMsg.content === msg.content &&
         existingMsg.senderId === msg.senderId &&
         Math.abs(new Date(existingMsg.createdAt).getTime() - new Date(msg.createdAt).getTime()) < 5000 // 5초 이내
@@ -416,6 +417,7 @@ export const useChatRoomStore = create<ChatRoomStore>((set, get) => ({
         const uniqueNewMessages = newMessages.filter(newMsg => {
           // 기존 메시지 중에서 같은 내용, 같은 발신자, 1초 이내의 메시지가 있는지 확인
           const isDuplicate = currentMessages.some(existingMsg =>
+            (existingMsg.type ?? '') === (newMsg.type ?? '') &&
             existingMsg.content === newMsg.content &&
             existingMsg.senderId === newMsg.senderId &&
             Math.abs(new Date(existingMsg.createdAt).getTime() - new Date(newMsg.createdAt).getTime()) < 1000
