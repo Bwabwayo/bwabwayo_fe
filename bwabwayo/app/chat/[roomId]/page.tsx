@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { useChatRoomStore } from '@/stores/chatting/chatRoomStore'
 import { useModalStore } from '@/stores/modalStore'
+import { useNotificationStore } from '@/stores/notificationStore'
 import AllModals from '@/components/chat/modals/AllModals'
 import VideoPortal from '@/components/openvidu/VideoPortal'
 import ReservationModal from '@/components/chat/ReservationModal'
@@ -65,6 +66,7 @@ export default function ChatRoomPage() {
 
   } = useChatRoomStore()
   const { closePaymentModal } = useModalStore()
+  const { markChatAsRead } = useNotificationStore()
   const messagesEndRef = useRef<HTMLDivElement>(null)
   const chatContainerRef = useRef<HTMLDivElement>(null)
 
@@ -157,6 +159,14 @@ export default function ChatRoomPage() {
           // 2. STOMP 연결 (채팅방별 구독)
           connectStomp(roomId)
 
+          // 3. 채팅방 관련 알림 자동 읽음 처리
+          try {
+            await markChatAsRead(roomId);
+            console.log('✅ 채팅방 알림 자동 읽음 처리 완료');
+          } catch (error) {
+            console.error('❌ 채팅방 알림 읽음 처리 실패:', error);
+          }
+
           setIsInitialized(true);
           // console.log('✅ 채팅 초기화 완료');
         } catch (error) {
@@ -166,7 +176,7 @@ export default function ChatRoomPage() {
 
       initializeChat()
     }
-  }, [currentSelectedRoom, roomId, getMessageHistory, connectStomp, isInitialized])
+  }, [currentSelectedRoom, roomId, getMessageHistory, connectStomp, isInitialized, markChatAsRead])
 
   // STOMP 연결 상태 모니터링
   useEffect(() => {
