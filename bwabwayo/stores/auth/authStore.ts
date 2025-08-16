@@ -294,6 +294,8 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
             throw new Error('토큰 갱신 실패')
           }
         } catch (refreshError) {
+          
+          
           // 갱신 실패 시 큐의 모든 요청 실패 처리
           processQueue(refreshError as Error, null)
           

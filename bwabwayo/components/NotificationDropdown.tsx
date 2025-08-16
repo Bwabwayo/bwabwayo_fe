@@ -15,21 +15,30 @@ export default function NotificationDropdown({ isOpen, onClose }: NotificationDr
     const router = useRouter();
     const dropdownRef = useRef<HTMLDivElement>(null);
     const [isVisible, setIsVisible] = useState(false);
+    // 2. isLoggedIn 상태를 가져옵니다.
+    const { isLoggedIn } = useAuthStore();
 
     useEffect(() => {
-        if (isOpen) {
-            setIsVisible(true);
-            // 드롭다운이 열릴 때만 알림 목록을 가져옴
-            fetchNotifications();
+        // 3. API 호출 로직 전체를 isLoggedIn 가드로 감싸줍니다.
+        if (isLoggedIn) {
+            if (isOpen) {
+                setIsVisible(true);
+                // 드롭다운이 열릴 때만 알림 목록을 가져옴
+                fetchNotifications();
+            } else {
+                const timer = setTimeout(() => {
+                    setIsVisible(false);
+                    // 드롭다운이 닫힐 때는 읽지 않은 알림 수만 업데이트
+                    useNotificationStore.getState().fetchUnreadCount();
+                }, 200);
+                return () => clearTimeout(timer);
+            }
         } else {
-            const timer = setTimeout(() => {
-                setIsVisible(false);
-                // 드롭다운이 닫힐 때는 읽지 않은 알림 수만 업데이트
-                useNotificationStore.getState().fetchUnreadCount();
-            }, 200);
-            return () => clearTimeout(timer);
+            // 로그아웃 상태일 때는 드롭다운이 보이지 않도록 처리
+            setIsVisible(false);
         }
-    }, [isOpen, fetchNotifications]);
+    // 4. 의존성 배열에 isLoggedIn을 추가합니다.
+    }, [isOpen, isLoggedIn, fetchNotifications]);
 
     useEffect(() => {
         const handleClickOutside = (event: MouseEvent) => {
