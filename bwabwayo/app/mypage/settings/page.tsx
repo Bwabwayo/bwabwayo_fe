@@ -2,6 +2,8 @@
 
 import React, { useState, useEffect, useRef, ChangeEvent, FormEvent } from 'react';
 import { useMySettingStore, ProfileData } from '@/stores/mypage/mySettingStore';
+import { useAuthStore } from '@/stores/auth/authStore';
+import { useRouter } from 'next/navigation';
 
 // 아이콘 컴포넌트
 const UserCircleIcon = () => (
@@ -19,6 +21,8 @@ const XCircleIcon = () => (
 
 export default function SettingsPage() {
   const { userData, fetchUserData, updateUserProfile, loading: storeLoading } = useMySettingStore();
+  const { authenticatedFetch, logout } = useAuthStore();
+  const router = useRouter();
 
   const [nickname, setNickname] = useState('');
   const [bio, setBio] = useState('');
@@ -193,6 +197,25 @@ export default function SettingsPage() {
       alert(errorMessage);
     } finally {
       setIsSubmitting(false);
+    }
+  };
+
+  const handleWithdrawal = async () => {
+    if (!window.confirm('정말로 회원을 탈퇴하시겠습니까?')) return;
+    try {
+      const response = await authenticatedFetch('https://i13e202.p.ssafy.io/be/api/users', {
+        method: 'DELETE',
+      });
+      if (response.ok) {
+        alert('회원 탈퇴가 완료되었습니다.');
+        logout();
+        router.replace('/');
+      } else {
+        const data = await response.json().catch(() => ({}));
+        alert('회원 탈퇴에 실패했습니다. ' + (data.message || '')); 
+      }
+    } catch (e) {
+      alert('회원 탈퇴 중 오류가 발생했습니다.');
     }
   };
 
@@ -383,6 +406,16 @@ export default function SettingsPage() {
           </button>
         </div>
       </form>
+
+      {/* 회원탈퇴 버튼 */}
+      <div className="flex justify-center pt-8">
+        <button
+          onClick={handleWithdrawal}
+          className="px-10 py-2 bg-red-500 border border-black rounded-[30px] font-semibold text-lg hover:bg-red-600 transition-colors disabled:bg-gray-400 disabled:cursor-not-allowed"
+        >
+          회원탈퇴
+        </button>
+      </div>
     </div>
   );
 }

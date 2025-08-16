@@ -154,10 +154,12 @@ export default function Navbar() {
                             onClose={() => setShowNotifications(false)} 
                         />
                     </div>
-                    {isLoggedIn ? (
+                    {isLoggedIn && !isSignupRequired ? (
                         <button onClick={handleLogout} className="text-md text-gray-700 cursor-pointer hover:text-black">
                             로그아웃
                         </button>
+                    ) : isLoggedIn && isSignupRequired ? (
+                        <span className="text-md text-gray-700">회원가입 진행 중</span>
                     ) : (
                         <button onClick={openLoginModal} className="text-md text-gray-700 cursor-pointer hover:text-black">로그인/회원가입</button>
                     )}
