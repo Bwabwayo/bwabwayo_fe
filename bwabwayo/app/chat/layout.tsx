@@ -125,14 +125,6 @@ export default function ChatLayout({ children }: { children: React.ReactNode }) 
       // 선택된 채팅방 정보를 store에 저장
       setCurrentSelectedRoom(chatRoom);
       
-      // 채팅방 관련 알림 자동 읽음 처리
-      try {
-        await markChatAsRead(chatRoom.roomId);
-        console.log('✅ 채팅방 선택 시 알림 자동 읽음 처리 완료');
-      } catch (error) {
-        console.error('❌ 채팅방 선택 시 알림 읽음 처리 실패:', error);
-      }
-      
       // 기존 채팅방이므로 바로 해당 방으로 이동
       router.push(`/chat/${chatRoom.roomId}?productId=${chatRoom.product.id}`)
     } catch (error) {
