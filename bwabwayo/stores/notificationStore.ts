@@ -25,36 +25,26 @@ interface NotificationStore {
     notifications: Notification[];
     unreadCount: number;
     isLoading: boolean;
-    isPolling: boolean;
     isSSEConnected: boolean;
-    useSSE: boolean;
     fetchNotifications: () => Promise<void>;
     fetchUnreadCount: () => Promise<void>;
-    startPolling: (interval?: number) => void;
-    stopPolling: () => void;
     startSSE: () => void;
     stopSSE: () => void;
-    toggleNotificationMethod: () => void;
     markAsRead: (id: number) => void;
-    markChatAsRead: (chatroomId: number) => Promise<void>; // 추가된 함수
+    markChatAsRead: (chatroomId: number) => Promise<void>;
     clearAll: () => void;
     setUnreadCount: (count: number) => void;
 }
 
 export const useNotificationStore = create<NotificationStore>((set, get) => {
-    let pollingInterval: NodeJS.Timeout | null = null;
-    let currentInterval: number = 1500; // 현재 폴링 간격 저장
     let eventSource: EventSourcePolyfill | null = null;
     
-    // 토큰 갱신 성공 시 알림 방식에 따라 재시작 콜백
+    // 토큰 갱신 성공 시 SSE 재시작 콜백
     const restartNotificationCallback = () => {
-        const { isPolling, isSSEConnected, useSSE } = get();
-        if (useSSE && isSSEConnected) {
+        const { isSSEConnected } = get();
+        if (isSSEConnected) {
             console.log('🔄 토큰 갱신 성공, SSE 재연결');
             get().startSSE();
-        } else if (!useSSE && isPolling) {
-            console.log('🔄 토큰 갱신 성공, 알림 폴링 재시작');
-            get().startPolling(currentInterval);
         }
     };
     
@@ -62,9 +52,7 @@ export const useNotificationStore = create<NotificationStore>((set, get) => {
         notifications: [],
         unreadCount: 0,
         isLoading: false,
-        isPolling: false,
         isSSEConnected: false,
-        useSSE: true, // 기본값은 폴링
         
         fetchNotifications: async () => {
             try {
@@ -75,7 +63,6 @@ export const useNotificationStore = create<NotificationStore>((set, get) => {
                 
                 if (response.ok) {
                     const data: NotificationResponse = await response.json();
-                    // const totalUnread = data.results.reduce((sum, notif) => sum + notif.unreadCount, 0);
                     const totalUnread = data.totalUnread;
                     set({ 
                         notifications: data.results,
@@ -83,11 +70,7 @@ export const useNotificationStore = create<NotificationStore>((set, get) => {
                     });
                 } else if (response.status === 401) {
                     console.log('❌ 토큰이 만료되어 알림 수신을 중지합니다.');
-                    if (get().useSSE) {
-                        get().stopSSE();
-                    } else {
-                        get().stopPolling();
-                    }
+                    get().stopSSE();
                 }
             } catch (error) {
                 console.error('Failed to fetch notifications:', error);
@@ -107,11 +90,7 @@ export const useNotificationStore = create<NotificationStore>((set, get) => {
                     set({ unreadCount: data.totalUnread || 0 });
                 } else if (response.status === 401) {
                     console.log('❌ 토큰이 만료되어 알림 수신을 중지합니다.');
-                    if (get().useSSE) {
-                        get().stopSSE();
-                    } else {
-                        get().stopPolling();
-                    }
+                    get().stopSSE();
                 }
             } catch (error) {
                 console.error('Failed to fetch unread count:', error);
@@ -119,64 +98,10 @@ export const useNotificationStore = create<NotificationStore>((set, get) => {
             }
         },
         
-        startPolling: (interval: number = 1500) => {
-            // SSE가 활성화되어 있으면 폴링을 시작하지 않음
-            if (get().useSSE) {
-                console.log('⚠️ SSE가 활성화되어 있어 폴링을 시작하지 않습니다.');
-                return;
-            }
-            
-            // 기존 폴링 중지
-            if (pollingInterval) {
-                clearInterval(pollingInterval);
-            }
-            
-            // 현재 간격 저장
-            currentInterval = interval;
-            
-            console.log('🚀 알림 폴링 시작');
-            
-            // 즉시 한 번 실행
-            get().fetchUnreadCount();
-            
-            // 주기적으로 실행
-            pollingInterval = setInterval(() => {
-                get().fetchUnreadCount();
-            }, interval);
-            
-            set({ isPolling: true });
-            
-            // 토큰 갱신 콜백 등록 (폴링 시작 시에만)
-            registerRefreshCallback(restartNotificationCallback);
-        },
-        
-        stopPolling: () => {
-            if (pollingInterval) {
-                clearInterval(pollingInterval);
-                pollingInterval = null;
-            }
-            set({ isPolling: false });
-            
-            // 폴링 중지 시 콜백 제거
-            unregisterRefreshCallback(restartNotificationCallback);
-        },
-        
         startSSE: () => {
-            // 폴링이 활성화되어 있으면 SSE를 시작하지 않음
-            if (!get().useSSE) {
-                console.log('⚠️ 폴링이 활성화되어 있어 SSE를 시작하지 않습니다.');
-                return;
-            }
-            
             // 기존 SSE 연결 종료
             if (eventSource) {
                 eventSource.close();
-            }
-            
-            // 기존 폴링 중지
-            if (pollingInterval) {
-                clearInterval(pollingInterval);
-                pollingInterval = null;
             }
             
             const token = useAuthStore.getState().getToken();
@@ -197,7 +122,7 @@ export const useNotificationStore = create<NotificationStore>((set, get) => {
                 
                 eventSource.onopen = () => {
                     console.log('✅ SSE 연결 성공');
-                    set({ isSSEConnected: true, isPolling: false });
+                    set({ isSSEConnected: true });
                 };
                 
                 eventSource.onmessage = (event) => {
@@ -224,19 +149,16 @@ export const useNotificationStore = create<NotificationStore>((set, get) => {
                             // 토큰이 유효하거나 갱신된 경우 SSE 재연결 시도
                             console.log('🔄 토큰이 유효하거나 갱신되었으므로 SSE 재연결 시도');
                             setTimeout(() => {
-                                if (get().useSSE) {
-                                    get().startSSE();
-                                }
+                                get().startSSE();
                             }, 1000); // 1초 후 재연결
                             return;
                         }
                     } catch (tokenCheckError) {
-                        console.log('🔍 토큰 상태 확인 실패, 폴링으로 전환');
+                        console.log('🔍 토큰 상태 확인 실패');
                     }
                     
-                    // 토큰 갱신이 실패했거나 다른 오류인 경우 폴링으로 폴백
-                    console.log('🔄 SSE 오류로 폴링으로 전환');
-                    get().startPolling(3000); // 3초 간격으로 폴링
+                    // 토큰 갱신이 실패했거나 다른 오류인 경우
+                    console.log('🔄 SSE 오류로 연결 중단');
                 };
                 
                 // 토큰 갱신 콜백 등록
@@ -245,10 +167,6 @@ export const useNotificationStore = create<NotificationStore>((set, get) => {
             } catch (error) {
                 console.error('❌ SSE 연결 실패:', error);
                 set({ isSSEConnected: false });
-                
-                // SSE 실패 시 폴링으로 폴백
-                console.log('🔄 SSE 실패로 폴링으로 전환');
-                get().startPolling(3000);
             }
         },
         
@@ -261,23 +179,6 @@ export const useNotificationStore = create<NotificationStore>((set, get) => {
             
             // SSE 중지 시 콜백 제거
             unregisterRefreshCallback(restartNotificationCallback);
-        },
-        
-        toggleNotificationMethod: () => {
-            const currentUseSSE = get().useSSE;
-            const newUseSSE = !currentUseSSE;
-            
-            set({ useSSE: newUseSSE });
-            
-            if (newUseSSE) {
-                // SSE로 전환
-                get().stopPolling();
-                get().startSSE();
-            } else {
-                // 폴링으로 전환
-                get().stopSSE();
-                get().startPolling(currentInterval);
-            }
         },
         
         markAsRead: (id) => set((state) => {
