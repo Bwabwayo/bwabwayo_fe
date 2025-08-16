@@ -154,7 +154,7 @@ export const useChatRoomStore = create<ChatRoomStore>((set, get) => ({
       try {
         console.log('📩 INBOUND', messageOutput.headers.destination, messageOutput.body);
         const msg = JSON.parse(messageOutput.body)
-        if (!msg || !msg.senderId) return
+        if (!msg) return
 
         if (document.visibilityState === 'visible') {
            console.log('📨 메시지 수신 (활성 탭):', msg.content, 'from:', msg.senderId, 'roomId:', roomId);
@@ -357,7 +357,7 @@ export const useChatRoomStore = create<ChatRoomStore>((set, get) => ({
       const currentMessages = Array.isArray(state.messages) ? state.messages : []
 
       // 메시지 유효성 검사
-      if (!msg || !msg.senderId) {
+      if (!msg ) {
         console.warn('⚠️ 유효하지 않은 메시지:', msg);
         return state;
       }
