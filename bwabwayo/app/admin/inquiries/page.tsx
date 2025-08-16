@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react'
 import { useInquiriesStore } from '@/stores/admin/inquiriesStore'
 import InquiryDetailModal from './components/InquiryDetailModal'
+import { useSearchParams } from 'next/navigation'
 
 // 날짜 포맷팅 함수
 const formatDate = (dateString: string) => {
@@ -28,6 +29,7 @@ export default function InquiriesPage() {
     답변완료: false
   })
   const { inquiries, getInquiries, addInquiryReply } = useInquiriesStore()
+  const searchParams = useSearchParams()
 
   useEffect(() => {
     const fetchData = async () => {
@@ -37,6 +39,30 @@ export default function InquiriesPage() {
     }
     fetchData()
   }, [getInquiries])
+
+  // URL 파라미터에서 필터 상태 초기화
+  useEffect(() => {
+    const filter = searchParams.get('filter')
+    if (filter === 'pending') {
+      setFilterOptions({
+        전체: false,
+        답변대기: true,
+        답변완료: false
+      })
+    } else if (filter === 'completed') {
+      setFilterOptions({
+        전체: false,
+        답변대기: false,
+        답변완료: true
+      })
+    } else {
+      setFilterOptions({
+        전체: false,
+        답변대기: false,
+        답변완료: false
+      })
+    }
+  }, [searchParams])
 
   console.log(inquiries)
 
