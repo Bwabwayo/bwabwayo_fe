@@ -36,6 +36,7 @@ interface NotificationStore {
     isSSEConnected: boolean;
     useSSE: boolean;
     fetchNotifications: () => Promise<void>;
+    fetchUnreadCount: () => Promise<void>;
     startPolling: (interval?: number) => void;
     stopPolling: () => void;
     startSSE: () => void;
@@ -102,6 +103,28 @@ export const useNotificationStore = create<NotificationStore>((set, get) => {
                 set({ isLoading: false });
             }
         },
+
+        fetchUnreadCount: async () => {
+            try {
+                // authenticatedFetch를 사용하여 토큰 자동 갱신 처리
+                const response = await useAuthStore.getState().authenticatedFetch('https://i13e202.p.ssafy.io/be/api/notifications/count');
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    set({ unreadCount: data.totalUnread || 0 });
+                } else if (response.status === 401) {
+                    console.log('❌ 토큰이 만료되어 알림 수신을 중지합니다.');
+                    if (get().useSSE) {
+                        get().stopSSE();
+                    } else {
+                        get().stopPolling();
+                    }
+                }
+            } catch (error) {
+                console.error('Failed to fetch unread count:', error);
+                // 에러 발생 시에도 연결은 계속 유지 (토큰 갱신 후 재시도)
+            }
+        },
         
         startPolling: (interval: number = 1500) => {
             // SSE가 활성화되어 있으면 폴링을 시작하지 않음
@@ -121,11 +144,11 @@ export const useNotificationStore = create<NotificationStore>((set, get) => {
             console.log('🚀 알림 폴링 시작');
             
             // 즉시 한 번 실행
-            get().fetchNotifications();
+            get().fetchUnreadCount();
             
             // 주기적으로 실행
             pollingInterval = setInterval(() => {
-                get().fetchNotifications();
+                get().fetchUnreadCount();
             }, interval);
             
             set({ isPolling: true });
@@ -191,14 +214,15 @@ export const useNotificationStore = create<NotificationStore>((set, get) => {
                 
                 eventSource.addEventListener('notification', (event) => {
                     console.log('🔔 알림 이벤트 수신:', event);
-                    // notification 이벤트 수신 시 알림 목록 새로고침
-                    get().fetchNotifications();
+                    // notification 이벤트 수신 시 읽지 않은 알림 수만 새로고침
+                    get().fetchUnreadCount();
                 });
 
-                eventSource.addEventListener('hint', (event: any) => {
+                eventSource.addEventListener('hint', (event: Event) => {
                     console.log('💡 힌트 이벤트 수신:', event);
                     try {
-                        const hintData = JSON.parse(event.data || '{}');
+                        const messageEvent = event as MessageEvent;
+                        const hintData = JSON.parse(messageEvent.data || '{}');
                         // hint 이벤트 수신 시 POST 요청으로 알림 전송
                         get().sendHintNotification(hintData);
                     } catch (error) {
@@ -305,8 +329,8 @@ export const useNotificationStore = create<NotificationStore>((set, get) => {
 
                 if (response.ok) {
                     console.log('✅ 힌트 알림 전송 성공');
-                    // 알림 전송 성공 후 알림 목록 새로고침
-                    get().fetchNotifications();
+                    // 알림 전송 성공 후 읽지 않은 알림 수만 새로고침
+                    get().fetchUnreadCount();
                 } else {
                     console.error('❌ 힌트 알림 전송 실패:', response.status);
                 }

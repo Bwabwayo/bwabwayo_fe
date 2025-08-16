@@ -19,10 +19,14 @@ export default function NotificationDropdown({ isOpen, onClose }: NotificationDr
     useEffect(() => {
         if (isOpen) {
             setIsVisible(true);
-            // 드롭다운이 열릴 때 알림 목록을 가져옴
+            // 드롭다운이 열릴 때만 알림 목록을 가져옴
             fetchNotifications();
         } else {
-            const timer = setTimeout(() => setIsVisible(false), 200);
+            const timer = setTimeout(() => {
+                setIsVisible(false);
+                // 드롭다운이 닫힐 때는 읽지 않은 알림 수만 업데이트
+                useNotificationStore.getState().fetchUnreadCount();
+            }, 200);
             return () => clearTimeout(timer);
         }
     }, [isOpen, fetchNotifications]);

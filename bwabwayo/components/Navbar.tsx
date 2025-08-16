@@ -68,6 +68,17 @@ export default function Navbar() {
         };
     }, [isLoggedIn, useSSE, startPolling, stopPolling, startSSE, stopSSE]);
 
+    // 알림 드롭다운 상태에 따른 API 호출 관리
+    useEffect(() => {
+        if (showNotifications) {
+            // 드롭다운이 열려있을 때는 전체 알림 목록을 가져옴
+            fetchNotifications();
+        } else {
+            // 드롭다운이 닫혀있을 때는 읽지 않은 알림 수만 가져옴
+            useNotificationStore.getState().fetchUnreadCount();
+        }
+    }, [showNotifications, fetchNotifications]);
+
     // 스크롤 이벤트 리스너 추가
     useEffect(() => {
         const handleScroll = () => {
