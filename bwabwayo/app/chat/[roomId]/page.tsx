@@ -134,6 +134,8 @@ export default function ChatRoomPage() {
     loadRoomList();
   }, [getRoomList]);
 
+  console.log(roomList)
+
   // roomId가 변경될 때마다 메시지 초기화
   useEffect(() => {
     // console.log('🔄 채팅방 변경 감지:', roomId);

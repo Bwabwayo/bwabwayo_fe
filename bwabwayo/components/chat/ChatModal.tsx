@@ -33,6 +33,10 @@ const ChatInputActive: React.FC<ChatInputActiveProps> = ({ onOpenReservationModa
   const buyerId = currentSelectedRoom?.buyer.id.toString();
   const isBuyer = currentUserId === buyerId;
 
+  // 상품의 saleStatus 확인
+  const productSaleStatus = currentSelectedRoom?.product?.saleStatus;
+  const isProductAvailable = productSaleStatus === 'AVAILABLE';
+
   const toggleMenu = () => {
     setIsMenuOpen(!isMenuOpen);
   };
@@ -266,26 +270,26 @@ const ChatInputActive: React.FC<ChatInputActiveProps> = ({ onOpenReservationModa
         <div className="grid grid-cols-3 gap-4 border-t border-[#eee] py-6 px-8 animate-in slide-in-from-bottom-2 duration-300">
           {/* 거래시작 */}
           <div 
-            className={`flex flex-col items-center ${isSeller ? 'cursor-pointer' : 'cursor-not-allowed'}`}
+            className={`flex flex-col items-center ${isSeller && isProductAvailable ? 'cursor-pointer' : 'cursor-not-allowed'}`}
             onClick={() => {
-              if (isSeller) {
+              if (isSeller && isProductAvailable) {
                 negotiation(roomId);
                 setIsMenuOpen(false); // 메뉴 닫기
               }
             }}
           >
             <div className={`w-[51px] h-[51px] rounded-full flex items-center justify-center mb-[7px] ${
-              isSeller 
+              isSeller && isProductAvailable
                 ? 'bg-[#fafafa] border border-[#9b9b9b]' 
                 : 'bg-gray-200 border border-gray-300'
             }`}>
               <img 
                 src={`${process.env.NEXT_PUBLIC_PUBLIC_URL}/icon/start-trade.svg`} 
                 alt="거래시작" 
-                className={`w-5 h-5 ${isSeller ? '' : 'opacity-50'}`} 
+                className={`w-5 h-5 ${isSeller && isProductAvailable ? '' : 'opacity-50'}`} 
               />
             </div>
-            <span className={`text-xs ${isSeller ? 'text-black' : 'text-gray-400'}`}>거래시작</span>
+            <span className={`text-xs ${isSeller && isProductAvailable ? 'text-black' : 'text-gray-400'}`}>거래시작</span>
           </div>
 
           {/* 화상채팅예약 */}
