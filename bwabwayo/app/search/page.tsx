@@ -286,39 +286,37 @@ function SearchResultComponent() {
                                 )}
                             </td>
                         </tr>
+                        
+                        {/* 판매중인 상품만 보기 체크박스 행 */}
+                        <tr className="border-b border-[#dadee5]">
+                            <td className="w-36 bg-gray-50 p-4">
+                                <h3 className="text-lg font-normal text-black">옵션</h3>
+                            </td>
+                            <td className="p-4">
+                                <label htmlFor="onlySale" className="flex items-center cursor-pointer">
+                                    <div className="relative">
+                                        <input
+                                            type="checkbox"
+                                            id="onlySale"
+                                            checked={onlySale}
+                                            onChange={(e) => handleOnlySaleChange(e.target.checked)}
+                                            className="sr-only"
+                                        />
+                                        <div className={`block w-10 h-6 rounded-full transition-colors duration-300 ${
+                                            onlySale ? 'bg-blue-600' : 'bg-gray-300'
+                                        }`}></div>
+                                        <div
+                                            className={`dot absolute left-1 top-1 bg-white w-4 h-4 rounded-full transition-transform duration-300 ${
+                                                onlySale ? 'translate-x-4' : ''
+                                            }`}
+                                        ></div>
+                                    </div>
+                                    <div className="ml-3 text-md text-black">판매중인 상품만 보기</div>
+                                </label>
+                            </td>
+                        </tr>
                     </tbody>
                 </table>
-            </div>
-
-            {/* 판매중인 상품만 보기 체크박스 */}
-            <div className="w-full bg-white border border-[#dadee5] mt-4">
-                <div className="flex items-center p-4">
-                    <div className="w-36 bg-gray-50 p-4">
-                        <h3 className="text-lg font-normal text-black">옵션</h3>
-                    </div>
-                    <div className="p-4">
-                        <label htmlFor="onlySale" className="flex items-center cursor-pointer">
-                            <div className="relative">
-                                <input
-                                    type="checkbox"
-                                    id="onlySale"
-                                    checked={onlySale}
-                                    onChange={(e) => handleOnlySaleChange(e.target.checked)}
-                                    className="sr-only"
-                                />
-                                <div className={`block w-10 h-6 rounded-full transition-colors duration-300 ${
-                                    onlySale ? 'bg-blue-600' : 'bg-gray-300'
-                                }`}></div>
-                                <div
-                                    className={`dot absolute left-1 top-1 bg-white w-4 h-4 rounded-full transition-transform duration-300 ${
-                                        onlySale ? 'translate-x-4' : ''
-                                    }`}
-                                ></div>
-                            </div>
-                            <div className="ml-3 text-md text-black">판매중인 상품만 보기</div>
-                        </label>
-                    </div>
-                </div>
             </div>
 
             {/* 제품 리스트 및 페이지네이션 */}
