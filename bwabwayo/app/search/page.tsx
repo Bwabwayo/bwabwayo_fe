@@ -33,6 +33,8 @@ function SearchResultComponent() {
     const currentPage = Number(searchParams.get('page')) || 1;
 
     // --- 데이터 포맷팅 함수 ---
+    const PRODUCTS_PER_API_PAGE = 1000; // 백엔드에서 한 번에 받아올 개수
+    const PRODUCTS_PER_PAGE = 20; // 프론트에서 보여줄 개수
     const formatNumber = (value: string): string => {
         if (!value) return '';
         return Number(value.replace(/,/g, '')).toLocaleString();
@@ -44,17 +46,16 @@ function SearchResultComponent() {
     // 모든 데이터 로딩을 이 useEffect에서 통합 관리합니다.
     useEffect(() => {
         getCategories();
-        
+        // 프론트 페이지네이션: 1~5페이지는 1번 API, 6~10페이지는 2번 API ...
+        const apiPage = Math.floor((currentPage - 1) / (PRODUCTS_PER_API_PAGE / PRODUCTS_PER_PAGE)) + 1;
         const searchQuery: any = {
-            page: currentPage,
-            size: 20,
+            page: apiPage,
+            size: PRODUCTS_PER_API_PAGE,
         };
-        
         if (titleQuery) searchQuery.keyword = titleQuery;
         if (categoryQuery) searchQuery.categoryId = parseInt(categoryQuery);
         if (minPriceQuery) searchQuery.minPrice = parseInt(minPriceQuery);
         if (maxPriceQuery) searchQuery.maxPrice = parseInt(maxPriceQuery);
-
         getProducts(searchQuery);
     }, [searchParams, getProducts, getCategories]);
 
@@ -163,6 +164,11 @@ function SearchResultComponent() {
         return [{ name: '전체', href: createUrlWithParams({ category: null }) }];
     }, [categoryQuery, categories, searchParams]);
 
+    // 프론트 페이지네이션용 products slice
+    const pagedProducts = products.slice(((currentPage - 1) % (PRODUCTS_PER_API_PAGE / PRODUCTS_PER_PAGE)) * PRODUCTS_PER_PAGE, ((currentPage - 1) % (PRODUCTS_PER_API_PAGE / PRODUCTS_PER_PAGE) + 1) * PRODUCTS_PER_PAGE);
+    // 프론트 totalPages 계산
+    const pageTotal = Math.ceil(totalElements / PRODUCTS_PER_PAGE);
+
     return (
         <div className="py-12 container-default m-auto">
             <div className='flex items-center gap-2 mb-4'>
@@ -264,10 +270,10 @@ function SearchResultComponent() {
             <div className='mt-12'>
                 {loading ? ( <div className="text-center py-8">로딩 중...</div> ) 
                 : error ? ( <div className="text-center text-red-500 py-8">에러: {error}</div> ) 
-                : products.length > 0 ? (
+                : pagedProducts.length > 0 ? (
                 <>
                 <ul className="grid grid-cols-4 gap-8 gap-y-12 items-stretch">
-                    {products.map((item: ProductWithSeller) => (
+                    {pagedProducts.map((item: ProductWithSeller) => (
                         <li key={item.product.id}>
                             <ProductCard item={transformToProductCardData(item)} />
                         </li>
@@ -275,7 +281,7 @@ function SearchResultComponent() {
                 </ul>
                 <Pagination
                     currentPage={currentPage}
-                    totalPages={totalPages}
+                    totalPages={pageTotal}
                     onPageChange={handlePageChange}
                 />
                 </>
