@@ -21,7 +21,15 @@ export default function Category(){
         setMajorCategory(catName);
         if (categories && categories.length > 0) {
             const found = categories.find(cat => cat.categoryName === catName);
-            setMinorCategories(found ? found.subCategories || [] : []);
+            const subCategories = found ? found.subCategories || [] : [];
+            setMinorCategories(subCategories);
+            
+            // 하위 카테고리가 없으면 즉시 라우팅
+            if (subCategories.length === 0) {
+                if (found) {
+                    handleCategoryClick(found.categoryId);
+                }
+            }
         } else {
             setMinorCategories([]);
         }
