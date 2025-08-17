@@ -7,11 +7,9 @@ import { useCategoryStore } from '@/stores/categoryStore';
 import { useAuthStore } from '@/stores/auth/authStore';
 import { useModalStore } from '@/stores/modalStore';
 import { useNotificationStore } from '@/stores/notificationStore';
-import Category from '@/components/Category';
 import NewCategory from '@/components/NewCategory';
 import NotificationDropdown from './NotificationDropdown';
-import { EventSourcePolyfill } from "event-source-polyfill";
-
+import { baseUrl } from '@/lib/apiConfig';
 
 // 새로운 카테고리
 export default function Navbar() {
@@ -104,7 +102,7 @@ export default function Navbar() {
         try {
             // 서버에 로그아웃 요청을 보냅니다.
             // 강화된 authenticatedFetch가 자동으로 토큰 관리, 갱신, 재시도를 처리합니다.
-            await authenticatedFetch('https://i13e202.p.ssafy.io/be/api/auth/refresh/logout', {
+            await authenticatedFetch(`${baseUrl}/api/auth/refresh/logout`, {
                 method: 'POST'
             });
         } catch (error) {

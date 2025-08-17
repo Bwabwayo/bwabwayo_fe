@@ -1,12 +1,11 @@
 import { create } from 'zustand'
+import { baseUrl } from '@/lib/apiConfig';
 
 interface InquiriesStore {
     inquiries: any[]
     getInquiries: () => void
     addInquiryReply: (inquiryId: number, reply: string) => void
 }
-
-const baseUrl = 'https://i13e202.p.ssafy.io/be'
 
 export const useInquiriesStore = create<InquiriesStore>((set, get) => ({
     inquiries: [],

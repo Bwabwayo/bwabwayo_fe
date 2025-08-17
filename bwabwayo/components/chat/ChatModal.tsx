@@ -4,6 +4,7 @@ import React, { useState, useRef, ChangeEvent } from 'react';
 import { useChatRoomStore } from '@/stores/chatting/chatRoomStore';
 import useSendTypeMessageStore from '@/stores/chatting/sendTypeMessage';
 import { useParams } from 'next/navigation';
+import { baseUrl } from '@/lib/apiConfig';
 
 interface ChatInputActiveProps {
   onOpenReservationModal: () => void;
@@ -97,7 +98,7 @@ const ChatInputActive: React.FC<ChatInputActiveProps> = ({ onOpenReservationModa
         formData.append('files', file);
       });
 
-      const response = await fetch('https://i13e202.p.ssafy.io/be/api/storage/upload/product', {
+      const response = await fetch(`${baseUrl}/api/storage/upload/product`, {
         method: 'POST',
         body: formData,
       });

@@ -4,7 +4,6 @@ import { useRouter, useParams } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import ChatRoomItem from '@/components/chat/ChatRoomItem'
 import { useChatRoomStore } from '@/stores/chatting/chatRoomStore';
-import { useAuthStore } from '@/stores/auth/authStore'
 import { useNotificationStore } from '@/stores/notificationStore'         
 
 interface Buyer{

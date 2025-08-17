@@ -6,6 +6,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { useCategoryStore } from '@/stores/categoryStore';
 import { useAiDescriptionStore } from '@/stores/ai/aiDescriptionStore';
 import { useProductStore, ProductFormData } from '@/stores/product/productStore';
+import { baseUrl } from '@/lib/apiConfig';
 
 // --- 아이콘 컴포넌트 (Icons) ---
 const XCircleIcon = (props: React.SVGProps<SVGSVGElement>) => (
@@ -161,7 +162,7 @@ majorCategory: majorCat?.name || null,
       const formData = new FormData();
       files.forEach((file) => formData.append('files', file));
 
-      const response = await fetch('https://i13e202.p.ssafy.io/be/api/storage/upload/product', {
+      const response = await fetch(`${baseUrl}/api/storage/upload/product`, {
         method: 'POST',
         body: formData,
       });

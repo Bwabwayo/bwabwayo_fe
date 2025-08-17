@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useRef, ChangeEvent, FormEvent } from 'react';
 import { useMySettingStore, ProfileData } from '@/stores/mypage/mySettingStore';
+import { baseUrl } from '@/lib/apiConfig';
 
 // 아이콘 컴포넌트
 const UserCircleIcon = () => (
@@ -72,7 +73,7 @@ export default function SettingsPage() {
     formData.append('files', file);
 
     try {
-      const response = await fetch('https://i13e202.p.ssafy.io/be/api/storage/upload/profile', {
+      const response = await fetch(`${baseUrl}/api/storage/upload/profile`, {
         method: 'POST',
         body: formData,
       });

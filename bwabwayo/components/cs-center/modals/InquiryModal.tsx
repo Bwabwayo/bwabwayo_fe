@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { OverlayPortal } from '@/components/chat/modals/OverlayPortal';
 import { useAuthStore } from '@/stores/auth/authStore';
 import { useInquiryStore } from '@/stores/cs-store/inquiryStore';
+import { baseUrl } from '@/lib/apiConfig';
 
 interface InquiryModalProps {
   isOpen: boolean;
@@ -86,7 +87,7 @@ export const InquiryModal = ({ isOpen, onClose }: InquiryModalProps) => {
       });
 
       // 이미지 업로드는 FormData를 사용하므로 fetch를 직접 사용
-      const response = await fetch('https://i13e202.p.ssafy.io/be/api/storage/upload/image', {
+      const response = await fetch(`${baseUrl}/api/storage/upload/image`, {
         method: 'POST',
         body: formData,
       });
@@ -133,7 +134,7 @@ export const InquiryModal = ({ isOpen, onClose }: InquiryModalProps) => {
 
     try {
       const { authenticatedFetch } = useAuthStore.getState();
-      const response = await authenticatedFetch('https://i13e202.p.ssafy.io/be/api/support/inquery/save', {
+      const response = await authenticatedFetch(`${baseUrl}/api/support/inquery/save`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

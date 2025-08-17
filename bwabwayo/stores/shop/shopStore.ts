@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import {useAuthStore} from '@/stores/auth/authStore'
+import { baseUrl } from '@/lib/apiConfig';
 
 export interface Product {
   id: number; // 응답에 존재
@@ -85,8 +86,6 @@ interface ShopState {
   fetchProducts: (params: FetchProductsParams) => Promise<void>;
 }
 
-const baseUrl = 'https://i13e202.p.ssafy.io/be/api'
-
 
 export const useShopStore = create<ShopState>((set) => ({
   products: [],
@@ -107,7 +106,7 @@ export const useShopStore = create<ShopState>((set) => ({
         .filter(([_, value]) => value !== undefined && value !== null && String(value).length > 0)
         .map(([key, value]) => `${encodeURIComponent(key)}=${encodeURIComponent(String(value))}`)
         .join('&');
-      const url = `${baseUrl}/products?${queryString}`;
+      const url = `${baseUrl}/api/products?${queryString}`;
       console.log('[shopStore] API 요청 URL:', url);
 
       // 2. authenticatedFetch에는 URL만 전달하거나, 필요 시 RequestInit 옵션을 전달합니다.

@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import api from '@/lib/api'; // API 요청을 위해 api 인스턴스를 사용합니다.
+import { baseUrl } from '@/lib/apiConfig';
 
 /**
  * 회원가입 폼의 상태와 액션을 정의하는 인터페이스
@@ -159,7 +160,7 @@ export const useSignupStore = create<SignupState>((set, get) => ({
 
             console.log('회원가입 요청 payload:', JSON.stringify(payload, null, 2));
 
-            const response = await fetch(`https://i13e202.p.ssafy.io/be/api/auth/signup`, {
+            const response = await fetch(`${baseUrl}/api/auth/signup`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',

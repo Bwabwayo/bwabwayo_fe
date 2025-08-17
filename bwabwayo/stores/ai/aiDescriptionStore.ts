@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { useAuthStore } from '@/stores/auth/authStore';
+import { baseUrl } from '@/lib/apiConfig';
 
 // 스토어의 상태와 액션을 정의하는 인터페이스
 interface AiDescriptionStore {
@@ -10,9 +11,6 @@ interface AiDescriptionStore {
     setDescription: (description: string) => void;
     reset: () => void;
 }
-
-// API 기본 URL
-const baseUrl = 'https://i13e202.p.ssafy.io/be/api';
 
 // 스토어의 초기 상태
 const initialState = {
@@ -31,7 +29,7 @@ export const useAiDescriptionStore = create<AiDescriptionStore>((set) => ({
      */
     fetchDescription: async (categoryId: number | string) => {
         set({ loading: true, error: null });
-        const requestUrl = `${baseUrl}/ai/categories/${categoryId}`;
+        const requestUrl = `${baseUrl}/api/ai/categories/${categoryId}`;
         console.log(`🤖 AI 템플릿 요청 시작: GET ${requestUrl}`);
 
         try {

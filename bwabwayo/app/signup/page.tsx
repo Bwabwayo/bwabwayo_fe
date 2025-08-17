@@ -11,6 +11,7 @@ import { UserCircleIcon, XCircleIcon } from '@/components/signup/Icons'; // 아�
 
 // --- 타입 정의 ---
 import { DaumPostcodeData } from '@/types/daum';
+import { baseUrl } from '@/lib/apiConfig';
 
 const BANK_LIST = [
     '기업은행', '국민은행', '우리은행', 'NH농협은행', '부산은행',
@@ -75,7 +76,7 @@ export default function SignUpPage() {
         formData.append('files', file);
 
         try {
-            const response = await fetch('https://i13e202.p.ssafy.io/be/api/storage/upload/profile', {
+            const response = await fetch(`${baseUrl}/api/storage/upload/profile`, {
                 method: 'POST',
                 body: formData,
             });

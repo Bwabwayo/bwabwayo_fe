@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { ChangeEvent } from 'react';
+import { baseUrl } from '@/lib/apiConfig';
 
 interface ImageUploadStore {
   imgFiles: File[];
@@ -94,7 +95,7 @@ export const useImageUploadStore = create<ImageUploadStore>((set, get) => ({
         formData.append('files', file);
       });
 
-      const response = await fetch('https://i13e202.p.ssafy.io/be/api/storage/upload/product', {
+      const response = await fetch(`${baseUrl}/api/storage/upload/product`, {
         method: 'POST',
         body: formData,
       });

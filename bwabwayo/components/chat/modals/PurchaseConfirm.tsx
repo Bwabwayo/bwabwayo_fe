@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { X } from 'lucide-react'
 import { useAuthStore } from '@/stores/auth/authStore'
+import { baseUrl } from '@/lib/apiConfig';
 
 interface PurchaseConfirmProps {
   roomId: number
@@ -18,7 +19,7 @@ export default function PurchaseConfirm({ roomId, onConfirm, onCancel }: Purchas
     setIsLoading(true)
     try {
       // API 호출 - productId를 전달하여 구매 확정 처리
-      const response = await authenticatedFetch(`https://i13e202.p.ssafy.io/be/api/users/confirmation/${roomId}`, {
+      const response = await authenticatedFetch(`${baseUrl}/api/users/confirmation/${roomId}`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',

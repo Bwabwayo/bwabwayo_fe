@@ -1,12 +1,11 @@
 import { create } from 'zustand'
+import { baseUrl } from '@/lib/apiConfig';
 
 interface ReportStore {
   reports: []
   getReports: () => Promise<void>
   addReportReply: (id: number, reply: string, penalizable: boolean) => Promise<void>
 }
-
-const baseUrl = 'https://i13e202.p.ssafy.io/be'
 
 export const useReportStore = create<ReportStore>((set) => ({
   reports: [],

@@ -2,6 +2,7 @@ const nextConfig = {
   basePath: process.env.NODE_ENV === 'production' ? '/fe' : '',
   env: {
     NEXT_PUBLIC_PUBLIC_URL: process.env.NODE_ENV === 'production' ? '/fe' : '',
+    NEXT_PUBLIC_API_URL: 'https://i13e202.p.ssafy.io',
   },
   sassOptions: {
     includePaths: ['./'],

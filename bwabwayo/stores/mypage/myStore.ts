@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { useAuthStore } from '@/stores/auth/authStore';
+import { baseUrl } from '@/lib/apiConfig';
 
 /**
  * 평가 항목 타입adsadsadsadsasd
@@ -41,8 +42,6 @@ interface MyPageStore {
   reset: () => void;
 }
 
-const baseUrl = 'https://i13e202.p.ssafy.io/be/api';
-
 const initialState = {
   userData: null,
   loading: false,
@@ -54,7 +53,7 @@ export const useMyStore = create<MyPageStore>((set) => ({
 
 fetchUserData: async () => {
   set({ loading: true, error: null });
-  const requestUrl = `${baseUrl}/users`;
+  const requestUrl = `${baseUrl}/api/users`;
   console.log(`[마이페이지] 유저 정보 요청: GET ${requestUrl}`);
 
   try {

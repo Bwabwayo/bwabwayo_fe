@@ -4,6 +4,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import './UserVideo.css';
 import UserVideoComponent from './UserVideoComponent';
 import { useChatRoomStore } from '@/stores/chatting/chatRoomStore';
+import { baseUrl } from '@/lib/apiConfig';
 
 interface VideoConferenceState {
   mySessionId: string;
@@ -331,11 +332,11 @@ export default function VideoConference({ videoRoomId, onClose }: { videoRoomId:
       console.log('기존 세션ID 사용:', videoSessionId);
       return videoSessionId;
     }
-    const res = await axios.post('https://i13e202.p.ssafy.io/be/api/sessions', { videoRoomId: sessionId }, { headers: { 'Content-Type': 'application/json' } });
+    const res = await axios.post(`${baseUrl}/api/sessions`, { videoRoomId: sessionId }, { headers: { 'Content-Type': 'application/json' } });
     return res.data;
   }
   async function createToken(sessionId: string) {
-    const res = await axios.post(`https://i13e202.p.ssafy.io/be/api/sessions/${sessionId}/token`, {}, { headers: { 'Content-Type': 'application/json' } });
+    const res = await axios.post(`${baseUrl}/api/sessions/${sessionId}/token`, {}, { headers: { 'Content-Type': 'application/json' } });
     return res.data;
   }
 }

@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { useAuthStore } from './auth/authStore';
 import { registerRefreshCallback, unregisterRefreshCallback } from './auth/authStore';
 import { EventSourcePolyfill } from 'event-source-polyfill';
+import { baseUrl } from '@/lib/apiConfig';
 
 export interface Notification {
     id: number;
@@ -159,7 +160,7 @@ export const useNotificationStore = create<NotificationStore>((set, get) => {
             console.log('🔌 SSE 연결 시작');
             
             try {
-                eventSource = new EventSourcePolyfill('https://i13e202.p.ssafy.io/be/api/notifications/stream', {
+                eventSource = new EventSourcePolyfill(`${baseUrl}/api/notifications/stream`, {
                     headers: {
                         'Authorization': `Bearer ${token}`,
                         'Content-Type': 'application/json'
@@ -190,7 +191,7 @@ export const useNotificationStore = create<NotificationStore>((set, get) => {
                     // 토큰 만료로 인한 401 에러인지 확인
                     try {
                         // 간단한 API 호출로 토큰 상태 확인 (authenticatedFetch가 자동으로 토큰 갱신 처리)
-                        const response = await useAuthStore.getState().authenticatedFetch('https://i13e202.p.ssafy.io/be/api/notifications');
+                        const response = await useAuthStore.getState().authenticatedFetch(`${baseUrl}/api/notifications`);
                         
                         if (response.ok) {
                             // 토큰이 유효하거나 갱신된 경우 SSE 재연결 시도
@@ -250,7 +251,7 @@ export const useNotificationStore = create<NotificationStore>((set, get) => {
             try {
                 // console.log('📤 채팅방 알림 읽음 처리:', chatroomId);
                 
-                const response = await useAuthStore.getState().authenticatedFetch(`https://i13e202.p.ssafy.io/be/api/notifications/mark/chat/${chatroomId}`, {
+                const response = await useAuthStore.getState().authenticatedFetch(`${baseUrl}/api/notifications/mark/chat/${chatroomId}`, {
                     method: 'POST',
                 });
 

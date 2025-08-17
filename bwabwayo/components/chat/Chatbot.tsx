@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import { useChatBotStore } from "@/stores/chatBotStore";
 import Link from "next/link";
+import { baseUrl } from "@/lib/apiConfig";
 
 // --- 타입 정의 ---
 type DisplayMessage = {
@@ -149,7 +150,7 @@ function ChatbotWindow({
 
     try {
       const res = await fetch(
-        `https://i13e202.p.ssafy.io/be/api/ai?keyword=${encodeURIComponent(
+        `${baseUrl}/api/ai?keyword=${encodeURIComponent(
           keyword
         )}`
       );

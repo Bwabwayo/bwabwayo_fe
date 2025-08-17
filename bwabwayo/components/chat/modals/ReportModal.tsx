@@ -4,6 +4,7 @@ import { useState, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { OverlayPortal } from '@/components/chat/modals/OverlayPortal';
 import { useAuthStore } from '@/stores/auth/authStore';
+import { baseUrl } from '@/lib/apiConfig';
 
 interface ReportModalProps {
   isOpen: boolean;
@@ -86,7 +87,7 @@ export const ReportModal = ({ isOpen, onClose, sellerNickname, sellerId }: Repor
       });
 
       // 이미지 업로드는 FormData를 사용하므로 fetch를 직접 사용
-      const response = await fetch('https://i13e202.p.ssafy.io/be/api/storage/upload/image', {
+      const response = await fetch(`${baseUrl}/api/storage/upload/image`, {
         method: 'POST',
         body: formData,
       });
@@ -133,7 +134,7 @@ export const ReportModal = ({ isOpen, onClose, sellerNickname, sellerId }: Repor
 
     try {
       const { authenticatedFetch } = useAuthStore.getState();
-      const response = await authenticatedFetch('https://i13e202.p.ssafy.io/be/api/support/report/save', {
+      const response = await authenticatedFetch(`${baseUrl}/api/support/report/save`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

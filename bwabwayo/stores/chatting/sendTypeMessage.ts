@@ -1,13 +1,12 @@
 import { create } from 'zustand'
 import { useAuthStore } from '@/stores/auth/authStore'
+import { baseUrl } from '@/lib/apiConfig';
 
 interface SendTypeMessageStore {
     negotiation: (roomId: number) => Promise<void>
     price: (roomId: number, price: number) => Promise<void>
     invoice: (roomId: number, courier_code: string, tracking_number: string) => Promise<void>
 }
-
-const baseUrl = 'https://i13e202.p.ssafy.io/be'
 
 const useSendTypeMessageStore = create<SendTypeMessageStore>((set) => ({
     // 거래 시작

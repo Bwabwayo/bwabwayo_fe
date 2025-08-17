@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react'
 import { X, Star } from 'lucide-react'
 import { useAuthStore } from '@/stores/auth/authStore'
+import { baseUrl } from '@/lib/apiConfig';
 
 interface ReviewTag {
   id: number
@@ -30,7 +31,7 @@ export default function ReviewModal({ saleId, buyerId, sellerId, productId, onCo
   useEffect(() => {
     const fetchReviewTags = async () => {
       try {
-        const response = await authenticatedFetch('https://i13e202.p.ssafy.io/be/api/users/reviews', {
+        const response = await authenticatedFetch(`${baseUrl}/api/users/reviews`, {
           method: 'GET',
           headers: {
             'Content-Type': 'application/json',
@@ -78,7 +79,7 @@ export default function ReviewModal({ saleId, buyerId, sellerId, productId, onCo
 
     setIsLoading(true)
     try {
-      const response = await authenticatedFetch(`https://i13e202.p.ssafy.io/be/api/users/reviews`, {
+      const response = await authenticatedFetch(`${baseUrl}/api/users/reviews`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

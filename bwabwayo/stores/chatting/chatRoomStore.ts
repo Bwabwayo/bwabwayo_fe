@@ -3,6 +3,7 @@ import * as StompJs from '@stomp/stompjs'
 import SockJS from 'sockjs-client'
 import { useAuthStore } from '../auth/authStore'
 import { useNotificationStore } from '../notificationStore'
+import { baseUrl } from '@/lib/apiConfig';
 
 interface RoomInfo {
   roomId: number
@@ -199,7 +200,7 @@ export const useChatRoomStore = create<ChatRoomStore>((set, get) => ({
 
   addChatRoom: async (addRoom: addRoom) => {
     try {
-      const response = await useAuthStore.getState().authenticatedFetch(`https://i13e202.p.ssafy.io/be/api/chatrooms`, {
+      const response = await useAuthStore.getState().authenticatedFetch(`${baseUrl}/api/chatrooms`, {
         method: 'POST',
         body: JSON.stringify(addRoom),
       })
@@ -216,7 +217,7 @@ export const useChatRoomStore = create<ChatRoomStore>((set, get) => ({
 
   getRoomInfo: async (roomId: number) => {
     try {
-      const response = await useAuthStore.getState().authenticatedFetch(`https://i13e202.p.ssafy.io/be/api/chatrooms/${roomId}`)
+      const response = await useAuthStore.getState().authenticatedFetch(`${baseUrl}/api/chatrooms/${roomId}`)
       const data = await response.json()
       set({ roomInfo: [data] })
       return data as RoomInfo
@@ -228,7 +229,7 @@ export const useChatRoomStore = create<ChatRoomStore>((set, get) => ({
 
   getRoomList: async () => {
     try {
-      const response = await useAuthStore.getState().authenticatedFetch(`https://i13e202.p.ssafy.io/be/api/chatrooms`)
+      const response = await useAuthStore.getState().authenticatedFetch(`${baseUrl}/api/chatrooms`)
       const data = await response.json()
       // console.log('🔄 채팅방 목록 수신:', data);
       set({ roomList: data })
@@ -260,7 +261,7 @@ export const useChatRoomStore = create<ChatRoomStore>((set, get) => ({
     // 연결 시작 상태로 설정
     set({ isConnecting: true });
 
-    const serverUrl = 'https://i13e202.p.ssafy.io/be/ws-stomp'
+    const serverUrl = `${baseUrl}/ws-stomp`
 
     // 실제 사용자 토큰 사용
     //const accessToken = localStorage.getItem('accessToken')
@@ -395,7 +396,7 @@ export const useChatRoomStore = create<ChatRoomStore>((set, get) => ({
 
   getMessageHistory: async (roomId: number) => {
     try {
-      const response = await useAuthStore.getState().authenticatedFetch(`https://i13e202.p.ssafy.io/be/api/chatrooms/${roomId}?page=0`);
+      const response = await useAuthStore.getState().authenticatedFetch(`${baseUrl}/api/chatrooms/${roomId}?page=0`);
       const data = await response.json();
       // console.log('📥 메시지 히스토리 수신:', data);
 
@@ -577,7 +578,7 @@ export const useChatRoomStore = create<ChatRoomStore>((set, get) => ({
   // 화상채팅 세션 생성 함수 추가
   createVideoSession: async (roomId: number) => {
     try {
-      const response = await useAuthStore.getState().authenticatedFetch(`https://i13e202.p.ssafy.io/be/api/sessions`, {
+      const response = await useAuthStore.getState().authenticatedFetch(`${baseUrl}/api/sessions`, {
         method: 'POST',
         body: JSON.stringify({ videoRoomId: roomId }),
       });

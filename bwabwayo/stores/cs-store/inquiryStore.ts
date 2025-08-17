@@ -1,5 +1,6 @@
 import {create} from 'zustand';
 import { useAuthStore } from '@/stores/auth/authStore';
+import { baseUrl } from '@/lib/apiConfig';
 
 // 문의 내역에 포함된 이미지 데이터 인터페이스
 export interface FetchedImage {
@@ -55,8 +56,6 @@ interface InquiryStore {
     getInquiries: (page?: number, size?: number) => Promise<void>;
     reset: () => void;
 }
-
-const baseUrl = 'https://i13e202.p.ssafy.io/be/api'
 
 const initialState = {
     inquiries: [],

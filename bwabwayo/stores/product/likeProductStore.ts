@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { useAuthStore } from '@/stores/auth/authStore'
 import { useProductStore } from '@/stores/product/productStore'
+import { baseUrl } from '@/lib/apiConfig';
 
 export interface LikeProduct {
   id: number
@@ -37,8 +38,6 @@ interface LikeProductStore {
   clearError: () => void
 }
 
-const baseUrl = 'https://i13e202.p.ssafy.io/be/api'
-
 export const useLikeProductStore = create<LikeProductStore>((set, get) => ({
   likeProducts: [],
   loading: false,
@@ -48,7 +47,7 @@ export const useLikeProductStore = create<LikeProductStore>((set, get) => ({
   addLike: async (productId: number) => {
     set({ loading: true, error: null })
     try {
-      const response = await useAuthStore.getState().authenticatedFetch(`${baseUrl}/products/wishes/${productId}`, {
+      const response = await useAuthStore.getState().authenticatedFetch(`${baseUrl}/api/products/wishes/${productId}`, {
         method: 'POST',
       })
 
@@ -85,7 +84,7 @@ export const useLikeProductStore = create<LikeProductStore>((set, get) => ({
   removeLike: async (productId: number) => {
     set({ loading: true, error: null })
     try {
-      const response = await useAuthStore.getState().authenticatedFetch(`${baseUrl}/products/wishes/${productId}`, {
+      const response = await useAuthStore.getState().authenticatedFetch(`${baseUrl}/api/products/wishes/${productId}`, {
         method: 'DELETE',
       })
 
@@ -124,7 +123,7 @@ export const useLikeProductStore = create<LikeProductStore>((set, get) => ({
     // 이 액션은 스토어의 메인 데이터 소스 역할을 합니다.
     set({ loading: true, error: null })
     try {
-      const response = await useAuthStore.getState().authenticatedFetch(`${baseUrl}/products/wishes`, {
+      const response = await useAuthStore.getState().authenticatedFetch(`${baseUrl}/api/products/wishes`, {
         method: 'GET',
       })
 
@@ -153,7 +152,7 @@ export const useLikeProductStore = create<LikeProductStore>((set, get) => ({
     // 이 함수는 스토어의 loading/error 상태에 영향을 주지 않고, 값만 반환합니다.
     // 컴포넌트의 초기 상태 확인 용도로 적합합니다.
     try {
-      const response = await useAuthStore.getState().authenticatedFetch(`${baseUrl}/products/wishes/${productId}/status`, {
+      const response = await useAuthStore.getState().authenticatedFetch(`${baseUrl}/api/products/wishes/${productId}/status`, {
         method: 'GET',
       })
 

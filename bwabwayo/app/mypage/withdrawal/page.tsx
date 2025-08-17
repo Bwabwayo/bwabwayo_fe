@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useAuthStore } from '@/stores/auth/authStore';
 import { useLoadingStore } from '@/stores/loadingStore';
 import LoadingSpinner from '@/components/common/LoadingSpinner';
+import { baseUrl } from '@/lib/apiConfig';
 
 export default function WithdrawalPage() {
   const router = useRouter();
@@ -18,7 +19,7 @@ export default function WithdrawalPage() {
     setError(null);
     showLoading('회원 탈퇴 처리 중...');
     try {
-      const response = await authenticatedFetch('https://i13e202.p.ssafy.io/be/api/users', {
+      const response = await authenticatedFetch(`${baseUrl}/api/users`, {
         method: 'DELETE',
       });
       if (!response.ok) {

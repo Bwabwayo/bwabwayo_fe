@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { baseUrl } from '@/lib/apiConfig';
 
 interface FailedRequest {
   resolve: (value: Response) => void
@@ -271,7 +272,7 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
 
         try {
           // 토큰 갱신 API 호출
-          const refreshResponse = await fetch('https://i13e202.p.ssafy.io/be/api/auth/refresh', {
+          const refreshResponse = await fetch(`${baseUrl}/api/auth/refresh`, {
             method: 'POST',
             credentials: 'include', // 쿠키 포함
           })

@@ -3,6 +3,7 @@
 import { useEffect, useState, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAuthStore } from '../../../stores/auth/authStore';
+import { baseUrl } from '@/lib/apiConfig';
 
 function PaymentSuccessContent() {
   const router = useRouter();
@@ -21,7 +22,7 @@ function PaymentSuccessContent() {
       // https://i13e202.p.ssafy.io/be/api/payments/confirm
       // http://localhost:8081/api/payments/confirm
       // /api/confirm/payment
-      const response = await useAuthStore.getState().authenticatedFetch("https://i13e202.p.ssafy.io/be/api/payments/confirm", {
+      const response = await useAuthStore.getState().authenticatedFetch(`${baseUrl}/api/payments/confirm`, {
         method: "POST",
         body: JSON.stringify(requestData),
       });

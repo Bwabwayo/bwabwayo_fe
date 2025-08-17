@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { useAuthStore } from '@/stores/auth/authStore'
+import { baseUrl } from '@/lib/apiConfig';
 
 interface Seller {
   id: string
@@ -124,8 +125,6 @@ interface ProductStore {
   setSimilarProducts: (products: ProductWithSeller[]) => void;
 }
 
-const baseUrl = 'https://i13e202.p.ssafy.io/be/api'
-
 // ProductWithSeller -> ProductCardUIData 변환 함수
 function adaptProductWithSeller(apiData: ProductWithSeller): ProductCardUIData {
   const { product } = apiData;
@@ -172,7 +171,7 @@ export const useProductStore = create<ProductStore>((set, get) => ({
       queryParams.append('sortBy', 'latest_and_related');
       
       // API URL 구성
-      const url = `${baseUrl}/products?${queryParams.toString()}`;
+      const url = `${baseUrl}/api/products?${queryParams.toString()}`;
       
       const response = await useAuthStore.getState().authenticatedFetch(url)
       const data = await response.json()
@@ -208,7 +207,7 @@ export const useProductStore = create<ProductStore>((set, get) => ({
       }
       
       // 최신순으로 정렬하여 상품 조회
-      const response = await useAuthStore.getState().authenticatedFetch(`${baseUrl}/products?${queryParams.toString()}`)
+      const response = await useAuthStore.getState().authenticatedFetch(`${baseUrl}/api/products?${queryParams.toString()}`)
       const data = await response.json()
       
       if (data.result && Array.isArray(data.result)) {
@@ -243,7 +242,7 @@ export const useProductStore = create<ProductStore>((set, get) => ({
         queryParams.append('onlySale', String(onlySale));
       }
       
-      const response = await useAuthStore.getState().authenticatedFetch(`${baseUrl}/products?${queryParams.toString()}`)
+      const response = await useAuthStore.getState().authenticatedFetch(`${baseUrl}/api/products?${queryParams.toString()}`)
       
       const data = await response.json()
       console.log('핫 키워드 상품 조회 성공:', data.result)
@@ -270,7 +269,7 @@ export const useProductStore = create<ProductStore>((set, get) => ({
         queryParams.append('onlySale', String(onlySale));
       }
       
-      const response = await useAuthStore.getState().authenticatedFetch(`${baseUrl}/products?${queryParams.toString()}`)
+      const response = await useAuthStore.getState().authenticatedFetch(`${baseUrl}/api/products?${queryParams.toString()}`)
       const data = await response.json()
       console.log(data.result)
 
@@ -293,7 +292,7 @@ export const useProductStore = create<ProductStore>((set, get) => ({
     set({ loading: true, error: null })
     
     try {
-      const response = await useAuthStore.getState().authenticatedFetch(`${baseUrl}/products/${id}`)
+      const response = await useAuthStore.getState().authenticatedFetch(`${baseUrl}/api/products/${id}`)
       const data = await response.json()
       console.log('상품 상세 조회:', data)
       if (data.status === 500) {
@@ -316,7 +315,7 @@ export const useProductStore = create<ProductStore>((set, get) => ({
     const { authenticatedFetch } = useAuthStore.getState();
     set({ loading: true, error: null })
     try {
-      const response = await authenticatedFetch(`${baseUrl}/products`, {
+      const response = await authenticatedFetch(`${baseUrl}/api/products`, {
         method: 'POST',
         body: JSON.stringify(product),
       })
@@ -348,7 +347,7 @@ export const useProductStore = create<ProductStore>((set, get) => ({
     set({ loading: true, error: null });
     try {
       const { authenticatedFetch } = useAuthStore.getState();
-      const response = await authenticatedFetch(`${baseUrl}/products/${productId}`, {
+      const response = await authenticatedFetch(`${baseUrl}/api/products/${productId}`, {
         method: 'PUT',
         body: JSON.stringify(productData),
       });
@@ -382,7 +381,7 @@ export const useProductStore = create<ProductStore>((set, get) => ({
   getSimilarProducts: async (productId: number) => {
     set({ loading: true, error: null })
     try {
-      const response = await useAuthStore.getState().authenticatedFetch(`${baseUrl}/products?productId=${productId}&sortBy=related&size=5`)
+      const response = await useAuthStore.getState().authenticatedFetch(`${baseUrl}/api/products?productId=${productId}&sortBy=related&size=5`)
       const data = await response.json()
       set({ similarProducts: data.result, loading: false })
     } catch (error) {

@@ -4,6 +4,7 @@ import { useRef, useEffect, useState } from 'react';
 import { useNotificationStore, Notification } from '@/stores/notificationStore';
 import { useRouter } from 'next/navigation';
 import { useAuthStore } from '@/stores/auth/authStore';
+import { baseUrl } from '@/lib/apiConfig';
 
 interface NotificationDropdownProps {
     isOpen: boolean;
@@ -58,7 +59,7 @@ export default function NotificationDropdown({ isOpen, onClose }: NotificationDr
         markAsRead(notification.id);
         
         // 알림 클릭 시 POST 요청 전송
-        await useAuthStore.getState().authenticatedFetch(`https://i13e202.p.ssafy.io/be/api/notifications/mark/${notification.id}`, { 
+        await useAuthStore.getState().authenticatedFetch(`${baseUrl}/api/notifications/mark/${notification.id}`, { 
             method: 'POST' 
         });
         
@@ -88,7 +89,7 @@ export default function NotificationDropdown({ isOpen, onClose }: NotificationDr
         
         try {
             // 알림 읽기 요청 전송 (삭제 대신 읽음 처리)
-            const response = await useAuthStore.getState().authenticatedFetch(`https://i13e202.p.ssafy.io/be/api/notifications/mark/${notification.id}`, { 
+            const response = await useAuthStore.getState().authenticatedFetch(`${baseUrl}/api/notifications/mark/${notification.id}`, { 
                 method: 'POST' 
             });
             

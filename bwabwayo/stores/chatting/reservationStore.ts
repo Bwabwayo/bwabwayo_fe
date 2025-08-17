@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { useAuthStore } from '@/stores/auth/authStore';
+import { baseUrl } from '@/lib/apiConfig';
 
 const { authenticatedFetch } = useAuthStore.getState();
 
@@ -25,7 +26,7 @@ export const useReservationStore = create<ReservationState>((set) => ({
 
   getSchedule: async () => {
     try {
-      const response = await authenticatedFetch(`https://i13e202.p.ssafy.io/be/api/users/video`);
+      const response = await authenticatedFetch(`${baseUrl}/api/users/video`);
       const data = await response.json();
       console.log(data);
       // API 응답이 배열인지 확인하고, 배열이 아니면 빈 배열로 설정
@@ -44,7 +45,7 @@ export const useReservationStore = create<ReservationState>((set) => ({
         startAt: startAt.toISOString(),
       };
       
-      const response = await authenticatedFetch(`https://i13e202.p.ssafy.io/be/api/chatrooms/${chatRoomId}/schedule`, {
+      const response = await authenticatedFetch(`${baseUrl}/api/chatrooms/${chatRoomId}/schedule`, {
         method: 'POST',
         body: JSON.stringify(scheduleData),
       });
@@ -56,7 +57,7 @@ export const useReservationStore = create<ReservationState>((set) => ({
 
   deleteSchedule: async (chatRoomId: number, scheduleId: number) => {
     try {
-      const response = await authenticatedFetch(`https://i13e202.p.ssafy.io/be/api/chatrooms/${chatRoomId}/schedule/${scheduleId}`, {
+      const response = await authenticatedFetch(`${baseUrl}/api/chatrooms/${chatRoomId}/schedule/${scheduleId}`, {
         method: 'DELETE',
       });
       console.log(response);

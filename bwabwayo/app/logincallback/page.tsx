@@ -4,6 +4,7 @@ import { useEffect, Suspense } from 'react'
 import api from '@/lib/api'
 import { useAuthStore } from '@/stores/auth/authStore'
 import { useSignupStore } from '@/stores/signUpStore'
+import { baseUrl } from '@/lib/apiConfig'
 
 function CallbackHandler() {
   const router = useRouter()
@@ -49,7 +50,7 @@ function CallbackHandler() {
       if (accessToken) {
         try {
           // 백엔드에 AccessToken을 전달하여 리프레시 토큰을 쿠키에 설정하도록 요청합니다.
-          await api.post('/be/api/auth/refresh/init', null, {
+          await api.post(`/api/auth/refresh/init`, null, {
             headers: {
               Authorization: `Bearer ${accessToken}`,
             },
