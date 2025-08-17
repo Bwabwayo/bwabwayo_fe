@@ -192,7 +192,7 @@ export default function Home() {
       </Suspense>
 
       {/* 광고 : swiper 들어갈 예정 */}
-      <div className="bg-[#E8F4E9] w-full">
+      <div className="bg-[#E8F4E9]">
           {/* 광고 Swiper */}
           <Swiper
              modules={[Autoplay, Pagination]}
