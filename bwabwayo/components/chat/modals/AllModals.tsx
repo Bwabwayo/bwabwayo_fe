@@ -224,7 +224,7 @@ const ReserveVideoCallModal = ({ message }: { message: ChatMessage }) => {
 
                 <div className="flex flex-col items-start gap-1">
                   <div className="text-[#7c7c7c] text-md">
-                    일정: ${formatReservationTime(reservationInfo.startAt)}
+                    일정: {formatReservationTime(reservationInfo.startAt)}
                   </div>
 
                   <div className="text-[#7c7c7c] text-md">
