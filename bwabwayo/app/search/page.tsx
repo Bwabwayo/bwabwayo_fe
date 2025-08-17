@@ -24,12 +24,16 @@ function SearchResultComponent() {
     // 가격 필터 입력 상태
     const [minPrice, setMinPrice] = useState('');
     const [maxPrice, setMaxPrice] = useState('');
+    
+    // 판매중인 상품만 보기 상태
+    const [onlySale, setOnlySale] = useState(false);
 
     // URL에서 현재 검색 조건들을 가져옵니다.
     const titleQuery = searchParams.get('title') || '';
     const categoryQuery = searchParams.get('category');
     const minPriceQuery = searchParams.get('minPrice');
     const maxPriceQuery = searchParams.get('maxPrice');
+    const onlySaleQuery = searchParams.get('onlySale');
     const currentPage = Number(searchParams.get('page')) || 1;
 
     // --- 데이터 포맷팅 함수 ---
@@ -48,7 +52,15 @@ function SearchResultComponent() {
         getCategories();
         // 프론트 페이지네이션: 1~5페이지는 1번 API, 6~10페이지는 2번 API ...
         const apiPage = Math.floor((currentPage - 1) / (PRODUCTS_PER_API_PAGE / PRODUCTS_PER_PAGE)) + 1;
-        const searchQuery: any = {
+        const searchQuery: {
+            page: number;
+            size: number;
+            keyword?: string;
+            categoryId?: number;
+            minPrice?: number;
+            maxPrice?: number;
+            onlySale?: boolean;
+        } = {
             page: apiPage,
             size: PRODUCTS_PER_API_PAGE,
         };
@@ -56,6 +68,7 @@ function SearchResultComponent() {
         if (categoryQuery) searchQuery.categoryId = parseInt(categoryQuery);
         if (minPriceQuery) searchQuery.minPrice = parseInt(minPriceQuery);
         if (maxPriceQuery) searchQuery.maxPrice = parseInt(maxPriceQuery);
+        if (onlySaleQuery) searchQuery.onlySale = onlySaleQuery === 'true';
         getProducts(searchQuery);
     }, [searchParams, getProducts, getCategories]);
 
@@ -91,8 +104,11 @@ function SearchResultComponent() {
         
         setMinPrice(minPriceQuery ? formatNumber(minPriceQuery) : '');
         setMaxPrice(maxPriceQuery ? formatNumber(maxPriceQuery) : '');
+        
+        // 판매중인 상품만 보기 상태 설정
+        setOnlySale(onlySaleQuery === 'true');
 
-    }, [categoryQuery, minPriceQuery, maxPriceQuery, categories]);
+    }, [categoryQuery, minPriceQuery, maxPriceQuery, onlySaleQuery, categories]);
 
 
     // URL 생성 헬퍼 함수
@@ -124,6 +140,14 @@ function SearchResultComponent() {
         router.push(createUrlWithParams({
             minPrice: null,
             maxPrice: null,
+        }));
+    };
+    
+    // 판매중인 상품만 보기 핸들러
+    const handleOnlySaleChange = (checked: boolean) => {
+        setOnlySale(checked);
+        router.push(createUrlWithParams({
+            onlySale: checked ? 'true' : null,
         }));
     };
 
@@ -264,6 +288,37 @@ function SearchResultComponent() {
                         </tr>
                     </tbody>
                 </table>
+            </div>
+
+            {/* 판매중인 상품만 보기 체크박스 */}
+            <div className="w-full bg-white border border-[#dadee5] mt-4">
+                <div className="flex items-center p-4">
+                    <div className="w-36 bg-gray-50 p-4">
+                        <h3 className="text-lg font-normal text-black">옵션</h3>
+                    </div>
+                    <div className="p-4">
+                        <label htmlFor="onlySale" className="flex items-center cursor-pointer">
+                            <div className="relative">
+                                <input
+                                    type="checkbox"
+                                    id="onlySale"
+                                    checked={onlySale}
+                                    onChange={(e) => handleOnlySaleChange(e.target.checked)}
+                                    className="sr-only"
+                                />
+                                <div className={`block w-10 h-6 rounded-full transition-colors duration-300 ${
+                                    onlySale ? 'bg-blue-600' : 'bg-gray-300'
+                                }`}></div>
+                                <div
+                                    className={`dot absolute left-1 top-1 bg-white w-4 h-4 rounded-full transition-transform duration-300 ${
+                                        onlySale ? 'translate-x-4' : ''
+                                    }`}
+                                ></div>
+                            </div>
+                            <div className="ml-3 text-md text-black">판매중인 상품만 보기</div>
+                        </label>
+                    </div>
+                </div>
             </div>
 
             {/* 제품 리스트 및 페이지네이션 */}
