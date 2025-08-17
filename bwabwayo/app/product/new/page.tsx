@@ -307,7 +307,8 @@ export default function CreateProductPage() {
       const newProductId = await addProduct(requestData);
       console.log('✅ 상품 등록 성공, ID:', newProductId);
 
-      alert(`상품이 성공적으로 등록되었습니다!\\n\\n📝 제목: ${requestData.title}\\n💰 가격: ${requestData.price}원\\n📸 이미지: ${requestData.images.length}개`);
+      // alert(`상품이 성공적으로 등록되었습니다!\n\n📝 제목: ${requestData.title}\n💰 가격: ${requestData.price}원\n📸 이미지: ${requestData.images.length}개`);
+      alert(`상품이 성공적으로 등록되었습니다!`);
 
       // 성공 후 폼 초기화 및 페이지 이동
       resetForm();
