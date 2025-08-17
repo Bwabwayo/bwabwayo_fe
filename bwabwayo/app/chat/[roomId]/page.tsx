@@ -160,12 +160,12 @@ export default function ChatRoomPage() {
           connectStomp(roomId)
 
           // 3. 채팅방 관련 알림 자동 읽음 처리
-          // try {
-          //   await markChatAsRead(roomId);
-          //   // console.log('✅ 채팅방 알림 자동 읽음 처리 완료');
-          // } catch (error) {
-          //   console.error('❌ 채팅방 알림 읽음 처리 실패:', error);
-          // }
+          try {
+            await markChatAsRead(roomId);
+            // console.log('✅ 채팅방 알림 자동 읽음 처리 완료');
+          } catch (error) {
+            // console.error('❌ 채팅방 알림 읽음 처리 실패:', error);
+          }
 
           setIsInitialized(true);
           // console.log('✅ 채팅 초기화 완료');
