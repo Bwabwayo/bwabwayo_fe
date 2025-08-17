@@ -58,12 +58,6 @@ export default function CreateProductPage() {
   const handleGenerateAiTemplate = async () => {
     const getCategoryId = (): number | null => {
         const selectedMajor = categories.find(cat => cat.categoryName === majorCategory);
-        
-        // '기타' 카테고리 예외 처리
-        if (selectedMajor?.categoryName === '기타') {
-          return selectedMajor.categoryId;
-        }
-
         if (!selectedMajor || !minorCategory) return null;
 
         const selectedMinor = selectedMajor.subCategories.find(sub => sub.categoryName === minorCategory);
@@ -431,7 +425,7 @@ export default function CreateProductPage() {
               <button
                 type="button"
                 onClick={handleGenerateAiTemplate}
-                disabled={aiLoading || (!minorCategory && majorCategory !== '기타')}
+                disabled={aiLoading || !minorCategory}
                 className="w-40 border-2 border-black bg-[#FFAE00] font-bold px-4 py-3 rounded-full cursor-pointer transition text-sm disabled:bg-gray-400 disabled:cursor-not-allowed"
               >
                 {aiLoading ? 'AI가 생성 중...' : 'AI 템플릿 생성'}
