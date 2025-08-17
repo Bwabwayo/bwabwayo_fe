@@ -514,7 +514,8 @@ const RequestDepositeModal = ({ message }: { message: ChatMessage }) => {
   const [isButtonHovered, setIsButtonHovered] = useState(false);
   const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
   const chatInfo = useChatRoomInfo();
-  const formattedAmount = Number(message.content);
+  const amount = Number(message.content);
+  const formattedAmount = amount.toLocaleString('ko-KR');
 
   const handleStart = (e: React.MouseEvent<HTMLButtonElement>) => {
     e.preventDefault();
@@ -574,7 +575,7 @@ const RequestDepositeModal = ({ message }: { message: ChatMessage }) => {
       <OverlayPortal open={isPaymentModalOpen} onClose={() => setIsPaymentModalOpen(false)}>
          <PaymentCheckoutPage
            onClose={() => setIsPaymentModalOpen(false)}
-           amount={formattedAmount}
+           amount={amount}
            orderName={chatInfo?.product?.title || "상품"}
            roomId={chatInfo?.roomId || 0}
            productId={chatInfo?.product?.id || 0}
