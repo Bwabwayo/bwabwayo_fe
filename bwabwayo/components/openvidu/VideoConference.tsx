@@ -92,17 +92,17 @@ export default function VideoConference({ videoRoomId, onClose }: { videoRoomId:
         sessionRef.current?.off('streamDestroyed');
         sessionRef.current?.off('exception');
         sessionRef.current?.off('connectionCreated');
-      } catch {}
+      } catch { }
 
       try {
         publisherRef.current?.stream?.getMediaStream()?.getTracks()?.forEach((t) => t.stop());
-      } catch {}
+      } catch { }
 
       try {
         (state.subscribers || []).forEach((sub) => {
           sub?.stream?.getMediaStream()?.getTracks()?.forEach((t: MediaStreamTrack) => t.stop());
         });
-      } catch {}
+      } catch { }
 
       sessionRef.current?.disconnect();
     } finally {
@@ -264,9 +264,8 @@ export default function VideoConference({ videoRoomId, onClose }: { videoRoomId:
         </div>
         <div className="flex items-center gap-3">
           <button
-            className={`px-4 py-2 rounded-md transition-colors text-sm ${
-              videoOn ? 'bg-gray-200 text-gray-800 hover:bg-gray-300' : 'bg-yellow-500 text-white hover:bg-yellow-600'
-            }`}
+            className={`px-4 py-2 rounded-md transition-colors text-sm ${videoOn ? 'bg-gray-200 text-gray-800 hover:bg-gray-300' : 'bg-yellow-500 text-white hover:bg-yellow-600'
+              }`}
             onClick={toggleCamera}
             disabled={!state.publisher}
             title={videoOn ? '카메라 끄기' : '카메라 켜기'}
@@ -287,11 +286,17 @@ export default function VideoConference({ videoRoomId, onClose }: { videoRoomId:
         {/* 메인(상대/또는 나) 전체 */}
         {mainStream ? (
           <div className="absolute inset-0 mx-2 ">
-            <UserVideoComponent streamManager={mainStream} />
+            <UserVideoComponent
+              streamManager={mainStream}
+              // localPreview가 있으면 '상대방', 없으면 '나'
+              user={state.subscribers.length > 0 ? "상대방" : "나"}
+            />
           </div>
         ) : (
           <div className="absolute inset-0 flex items-center justify-center text-white">연결 중...</div>
         )}
+
+
 
         {/* PiP: 내 영상 (상대가 있을 때만 우하단에) */}
         {localPreview && state.subscribers.length > 0 && (
@@ -304,7 +309,7 @@ export default function VideoConference({ videoRoomId, onClose }: { videoRoomId:
             "
             title="내 영상"
           >
-            <UserVideoComponent streamManager={localPreview} />
+            <UserVideoComponent streamManager={localPreview} user={"나"} />
           </div>
         )}
 

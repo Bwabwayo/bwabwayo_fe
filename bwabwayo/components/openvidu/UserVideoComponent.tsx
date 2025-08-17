@@ -3,7 +3,10 @@ import OpenViduVideoComponent from './OvVideo';
 import { useChatRoomStore } from '@/stores/chatting/chatRoomStore';
 import './UserVideo.css';
 
-export default class UserVideoComponent extends Component<{ streamManager: any }> {
+export default class UserVideoComponent extends Component<{ 
+  streamManager: any ,
+  user: String
+}> {
     
   getNicknameTag() {
     const { currentSelectedRoom } = useChatRoomStore.getState();
@@ -20,7 +23,7 @@ export default class UserVideoComponent extends Component<{ streamManager: any }
           <div className="streamcomponent w-full h-full">
             <OpenViduVideoComponent streamManager={this.props.streamManager} />
             <div>
-              <p>{this.getNicknameTag()}</p>
+              <p>{this.props.user}</p>
             </div>
           </div>
         ) : null}
