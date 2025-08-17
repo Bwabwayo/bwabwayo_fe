@@ -65,6 +65,16 @@ export default function ProductCard({ item, height = 300 }: Props) {
             />
             )}
          </div>
+         
+         {/* 내 상품 배지 */}
+         {product.isMine && (
+           <div className="absolute top-4 left-4 z-10">
+             <div className="bg-blue-600 text-white text-xs font-medium px-2 py-1 rounded-full">
+               내 상품
+             </div>
+           </div>
+         )}
+         
          <img
            className="w-full h-full object-cover hover:scale-105 transition-all duration-300"
            src={product.thumbnail || '/image/no-image.jpg'}
