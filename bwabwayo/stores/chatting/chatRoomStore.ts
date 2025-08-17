@@ -156,8 +156,8 @@ export const useChatRoomStore = create<ChatRoomStore>((set, get) => ({
         const msg = JSON.parse(messageOutput.body)
         if (!msg) return
 
-        if (document.visibilityState === 'visible') {
-           console.log('📨 메시지 수신 (활성 탭):', msg.content, 'from:', msg.senderId, 'roomId:', roomId);
+        if (true || document.visibilityState === 'visible') {
+          //  console.log('📨 메시지 수신 (활성 탭):', msg.content, 'from:', msg.senderId, 'roomId:', roomId);
            useNotificationStore.getState().markChatAsRead(roomId);
         }
 
