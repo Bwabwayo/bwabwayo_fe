@@ -28,5 +28,6 @@ export const transformToProductCardData = (item: ProductWithSeller): ProductCard
     canVideoCall: product.canVideoCall,
     createdAt: product.createdAt,
     saleStatusCode: product.saleStatusCode,
+    isMine: product.isMine || false,
   };
 };
