@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { useCategoryStore, Category } from '@/stores/categoryStore';
+import { useCategoryStore, Category, SubCategory } from '@/stores/categoryStore';
 
 interface NewCategoryProps {
   showCategory: boolean;
@@ -24,13 +24,20 @@ export default function NewCategory({ showCategory }: NewCategoryProps) {
     }
   }, [showCategory]);
 
-  const handleSubCategoryClick = (subCategory: any) => {
+  const handleSubCategoryClick = (subCategory: SubCategory) => {
     router.push(`/search?category=${subCategory.categoryId}`);
   };
 
   const handleCategoryClick = (e: React.MouseEvent, category: Category) => {
     e.preventDefault();
     e.stopPropagation();
+    
+    // 하위 카테고리가 없으면 즉시 라우팅
+    if (!category.subCategories || category.subCategories.length === 0) {
+      router.push(`/search?category=${category.categoryId}`);
+      return; // 라우팅 후 함수 종료
+    }
+    
     setSelectedCategory(category);
   };
 
@@ -39,7 +46,7 @@ export default function NewCategory({ showCategory }: NewCategoryProps) {
     e.stopPropagation();
   };
 
-  const handleSubCategoryClickWithPrevention = (e: React.MouseEvent, subCategory: any) => {
+  const handleSubCategoryClickWithPrevention = (e: React.MouseEvent, subCategory: SubCategory) => {
     e.preventDefault();
     e.stopPropagation();
     handleSubCategoryClick(subCategory);
