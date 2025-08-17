@@ -2,7 +2,6 @@ import { create } from 'zustand';
 import { useAuthStore } from './auth/authStore';
 import { registerRefreshCallback, unregisterRefreshCallback } from './auth/authStore';
 import { EventSourcePolyfill } from 'event-source-polyfill';
-import { useChatRoomStore } from './chatting/chatRoomStore';
 
 export interface Notification {
     id: number;
@@ -172,23 +171,6 @@ export const useNotificationStore = create<NotificationStore>((set, get) => {
                 
                 eventSource.addEventListener('notification', (event) => {
                     console.log('🔔 알림 이벤트 수신:', event);
-                    
-                    // 알림 데이터 파싱 시도
-                    try {
-                        const notificationData = JSON.parse(event.data);
-                        console.log('📋 알림 데이터:', notificationData);
-                        
-                        // chatroomId가 있고, 현재 선택된 채팅방과 같다면 즉시 읽음 처리
-                        if (notificationData.chatroomId) {
-                            const currentSelectedRoom = useChatRoomStore.getState().currentSelectedRoom;
-                            if (currentSelectedRoom && currentSelectedRoom.roomId === notificationData.chatroomId) {
-                                // console.log(`🔔 현재 선택된 채팅방(${notificationData.chatroomId})의 알림을 즉시 읽음 처리합니다.`);
-                                get().markChatAsRead(notificationData.chatroomId);
-                            }
-                        }
-                    } catch (parseError) {
-                        console.log('📋 알림 데이터 파싱 실패, 기본 처리 진행');
-                    }
                     
                     // notification 이벤트 수신 시 읽지 않은 알림 수만 새로고침
                     get().fetchUnreadCount();
