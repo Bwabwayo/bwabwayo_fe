@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { BASE_URL } from '@/lib/api';
 
 interface InquiriesStore {
     inquiries: any[]
@@ -6,12 +7,11 @@ interface InquiriesStore {
     addInquiryReply: (inquiryId: number, reply: string) => void
 }
 
-const baseUrl = 'https://i13e202.p.ssafy.io/be'
-
 export const useInquiriesStore = create<InquiriesStore>((set, get) => ({
     inquiries: [],
     getInquiries: async () => {
-        const res = await fetch(`${baseUrl}/api/support/inquery`, {
+        const requestUrl = `${BASE_URL}/api/support/inquery`;
+        const res = await fetch(requestUrl, {
             method: 'GET',
         })
         const data = await res.json()
@@ -21,7 +21,8 @@ export const useInquiriesStore = create<InquiriesStore>((set, get) => ({
 
     addInquiryReply: async (inquiryId: number, reply: string) => {
         try {
-            const res = await fetch(`${baseUrl}/api/support/inquery/reply`, {
+            const requestUrl = `${BASE_URL}/api/support/inquery/reply`;
+            const res = await fetch(requestUrl, {
                 method: 'PUT',
                 headers: {
                     'Content-Type': 'application/json',

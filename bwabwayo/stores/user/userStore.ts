@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { useAuthStore } from '@/stores/auth/authStore'
+import { BASE_URL } from '@/lib/api';
 
 export interface Evaluation {
     description: string;
@@ -28,8 +29,6 @@ interface UserStore {
     getUser: ( userId: string ) => Promise<void>
 }
 
-const baseUrl = 'https://i13e202.p.ssafy.io/be/api'
-
 export const useUserStore = create<UserStore>((set) => ({
     user: null,
     loading: false,
@@ -38,7 +37,7 @@ export const useUserStore = create<UserStore>((set) => ({
     getUser: async ( userId: string ) => {
         set({ loading: true, error: null });
         try {
-            const requestUrl = `${baseUrl}/users/${userId}`
+            const requestUrl = `${BASE_URL}/users/${userId}`
             console.log(`[유저] 다른 유저 정보 요청: GET ${requestUrl}`);
             const response = await useAuthStore.getState().authenticatedFetch(requestUrl)
             const data = await response.json()

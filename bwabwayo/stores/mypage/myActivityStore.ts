@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { useAuthStore } from '@/stores/auth/authStore';
+import { BASE_URL } from '@/lib/api';
 
 // 상품 요약 정보 타입 
 interface ProductSummary {
@@ -189,8 +190,6 @@ function adaptSummaryToCardData(summary: ProductSummary): ProductCardUIData {
 }
 
 
-const baseUrl = 'https://i13e202.p.ssafy.io/be/api';
-
 export const useMyActivityStore = create<MyActivityStore>((set, get) => ({
   salesList: [],
   salesPage: 1,
@@ -249,7 +248,7 @@ export const useMyActivityStore = create<MyActivityStore>((set, get) => ({
       params.append('maxPrice', String(conditions.maxPrice));
     }
 
-    const requestUrl = `${baseUrl}/products?${params.toString()}`;
+    const requestUrl = `${BASE_URL}/products?${params.toString()}`;
     console.log("🚀 [상품] 일반 상품 목록 요청 URL:", requestUrl);
 
     try {
@@ -318,7 +317,7 @@ export const useMyActivityStore = create<MyActivityStore>((set, get) => ({
       params.append('maxPrice', String(conditions.maxPrice));
     }
     
-    const requestUrl = `${baseUrl}/products/my?${params.toString()}`;
+    const requestUrl = `${BASE_URL}/products/my?${params.toString()}`;
     console.log("🚀 최종 요청 URL:", requestUrl);
 
     try {
@@ -351,7 +350,7 @@ export const useMyActivityStore = create<MyActivityStore>((set, get) => ({
 
     set({ loading: true, error: null });
     // 페이지당 5개의 아이템을 가져오도록 size를 5로 설정
-    const requestUrl = `${baseUrl}/users/orders?page=${page}&size=5`;
+    const requestUrl = `${BASE_URL}/users/orders?page=${page}&size=5`;
     try {
       const response = await useAuthStore.getState().authenticatedFetch(requestUrl);
       const data: PurchaseProductsResponse | ErrorResponse = await response.json();
@@ -420,7 +419,7 @@ export const useMyActivityStore = create<MyActivityStore>((set, get) => ({
   // 내 찜목록 불러오기 (API 확인 필요)
   fetchWishlist: async () => {
     set({ loading: true, error: null });
-    const requestUrl = `${baseUrl}/products/wishes`;
+    const requestUrl = `${BASE_URL}/products/wishes`;
     try {
       const response = await useAuthStore.getState().authenticatedFetch(requestUrl);
       

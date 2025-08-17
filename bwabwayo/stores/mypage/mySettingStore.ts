@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { useAuthStore } from '@/stores/auth/authStore';
+import { BASE_URL } from '@/lib/api';
 
 // API 응답에 따른 유저 설정 정보 타입
 export interface UserSettingsData {
@@ -31,8 +32,6 @@ interface MyPageSettingStore {
   fetchUserData: () => Promise<void>;
   updateUserProfile: (profileData: ProfileData) => Promise<void>;}
 
-const baseUrl = 'https://i13e202.p.ssafy.io/be/api';
-
 const initialState = {
   userData: null,
   loading: false,
@@ -44,7 +43,7 @@ export const useMySettingStore = create<MyPageSettingStore>((set) => ({
 
   fetchUserData: async () => {
     set({ loading: true, error: null });
-    const requestUrl = `${baseUrl}/users/detail`;
+    const requestUrl = `${BASE_URL}/users/detail`;
     console.log(`[설정] 회원 상세 정보 요청: GET ${requestUrl}`);
 
     try {
@@ -71,7 +70,7 @@ export const useMySettingStore = create<MyPageSettingStore>((set) => ({
 
   updateUserProfile: async (profileData: ProfileData) => {
   set({ loading: true, error: null });
-  const requestUrl = `${baseUrl}/users/detail`;
+  const requestUrl = `${BASE_URL}/users/detail`;
   console.log(`[설정] 프로필 업데이트 요청: PUT ${requestUrl}`, profileData);
   if (!profileData.bankName?.trim()) {
     const errorMsg = '은행명을 선택해주세요.';

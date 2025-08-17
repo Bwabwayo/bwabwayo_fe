@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { BASE_URL } from '@/lib/api';
 
 interface ReportStore {
   reports: []
@@ -6,18 +7,18 @@ interface ReportStore {
   addReportReply: (id: number, reply: string, penalizable: boolean) => Promise<void>
 }
 
-const baseUrl = 'https://i13e202.p.ssafy.io/be'
-
 export const useReportStore = create<ReportStore>((set) => ({
   reports: [],
   getReports: async () => {
-    const response = await fetch(`${baseUrl}/api/support/report`)
+    const requestUrl = `${BASE_URL}/api/support/report`;
+    const response = await fetch(requestUrl)
     const data = await response.json()
     set({ reports: data.content })
   },
 
   addReportReply: async (id: number, reply: string, penalizable: boolean) => {
-    const response = await fetch(`${baseUrl}/api/support/report/reply`, {
+    const requestUrl = `${BASE_URL}/api/support/report/reply`;
+    const response = await fetch(requestUrl, {
       method: 'PUT',
       headers: {
         'Content-Type': 'application/json',
@@ -27,7 +28,7 @@ export const useReportStore = create<ReportStore>((set) => ({
     
     if (response.ok) {
       // 답변 추가 후 목록 새로고침
-      const data = await fetch(`${baseUrl}/api/support/report`)
+      const data = await fetch(`${BASE_URL}/api/support/report`)
       const newData = await data.json()
       set({ reports: newData.content })
     }

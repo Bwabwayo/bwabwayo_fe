@@ -1,5 +1,6 @@
 import {create} from 'zustand';
 import { useAuthStore } from '@/stores/auth/authStore';
+import { BASE_URL } from '@/lib/api';
 
 // 문의 내역에 포함된 이미지 데이터 인터페이스
 export interface FetchedImage {
@@ -56,8 +57,6 @@ interface InquiryStore {
     reset: () => void;
 }
 
-const baseUrl = 'https://i13e202.p.ssafy.io/be/api'
-
 const initialState = {
     inquiries: [],
     totalPages: 0,
@@ -74,7 +73,7 @@ export const useInquiryStore = create<InquiryStore>((set, get) => ({
     getInquiries: async (page = 0, size = 10) => {
         set({ loading: true, error: null });
         try {
-            const response = await useAuthStore.getState().authenticatedFetch(`${baseUrl}/support/inquery/me?page=${page}&size=${size}&sort=createdAt,desc`);
+            const response = await useAuthStore.getState().authenticatedFetch(`${BASE_URL}/support/inquery/me?page=${page}&size=${size}&sort=createdAt,desc`);
             if (!response.ok) {
                 const errorData = await response.json().catch(() => ({}));
                 throw new Error(errorData.message || `HTTP error! status: ${response.status}`);
@@ -112,7 +111,7 @@ export const useInquiryStore = create<InquiryStore>((set, get) => ({
                 imageUrlList: inquiryData.images.map(img => img.imageUrl),
             };
 
-            const response = await useAuthStore.getState().authenticatedFetch(`${baseUrl}/support/inquery/save`, {
+            const response = await useAuthStore.getState().authenticatedFetch(`${BASE_URL}/support/inquery/save`, {
                 method: 'POST',
                 body: JSON.stringify(serverPayload),
             });

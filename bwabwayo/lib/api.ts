@@ -1,8 +1,9 @@
 import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios';
 
 // 1. axios 인스턴스 생성
+export const BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'https://i13e202.p.ssafy.io/be/api';
 const api = axios.create({
-  baseURL: 'https://i13e202.p.ssafy.io', // .env.local 파일에 API 기본 URL을 설정하세요.
+  baseURL: BASE_URL, // 환경 변수에서 읽어온 baseURL 사용
   withCredentials: true, // 쿠키 전송을 위해 필요한 설정입니다.
 });
 

@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { useAuthStore } from '@/stores/auth/authStore';
+import { BASE_URL } from '@/lib/api';
 
 // ERD를 기반으로 한 배송지 데이터 타입 정의
 export interface Address {
@@ -21,7 +22,6 @@ interface AddressStoreState {
   updateAddress: (updatedAddress: Address) => Promise<void>;
   deleteAddress: (addressId: number) => Promise<void>;
 }
-const baseUrl = 'https://i13e202.p.ssafy.io/be/api';
 
 
 // Zustand 스토어 생성
@@ -36,7 +36,7 @@ export const useMyAddressStore = create<AddressStoreState>((set, get) => ({
   // API로부터 배송지 목록을 가져오는 액션
   fetchAddresses: async () => {
     set({ loading: true, error: null });
-    const requestUrl = `${baseUrl}/addresses`;
+    const requestUrl = `${BASE_URL}/addresses`;
     console.log(`[주소] 배송지 목록 요청: GET ${requestUrl}`);
     try {
       const response = await useAuthStore.getState().authenticatedFetch(requestUrl);
@@ -74,7 +74,7 @@ export const useMyAddressStore = create<AddressStoreState>((set, get) => ({
   // 새 배송지를 추가하는 액션
   addAddress: async newAddress => {
     set({ loading: true, error: null });
-    const requestUrl = `${baseUrl}/addresses`;
+    const requestUrl = `${BASE_URL}/addresses`;
     console.log(`[주소] 새 배송지 추가 요청: POST ${requestUrl}`, newAddress);
     try {
       const response = await useAuthStore.getState().authenticatedFetch(requestUrl, {
@@ -104,7 +104,7 @@ export const useMyAddressStore = create<AddressStoreState>((set, get) => ({
   // 기존 배송지를 수정하는 액션
   updateAddress: async updatedAddress => {
     set({ loading: true, error: null });
-    const requestUrl = `${baseUrl}/addresses/${updatedAddress.id}`;
+    const requestUrl = `${BASE_URL}/addresses/${updatedAddress.id}`;
     console.log(`[주소] 배송지 수정 요청: PUT ${requestUrl}`, updatedAddress);
     try {
       const response = await useAuthStore.getState().authenticatedFetch(requestUrl, {
@@ -133,7 +133,7 @@ export const useMyAddressStore = create<AddressStoreState>((set, get) => ({
   // 배송지를 삭제하는 액션
   deleteAddress: async addressId => {
     set({ loading: true, error: null });
-    const requestUrl = `${baseUrl}/addresses/${addressId}`;
+    const requestUrl = `${BASE_URL}/addresses/${addressId}`;
     console.log(`[주소] 배송지 삭제 요청: DELETE ${requestUrl}`);
     try {
       const response = await useAuthStore.getState().authenticatedFetch(requestUrl, {

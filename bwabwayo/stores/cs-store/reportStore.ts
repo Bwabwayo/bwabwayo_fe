@@ -1,7 +1,6 @@
 import { create } from 'zustand';
 import { useAuthStore } from '@/stores/auth/authStore';
-
-const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'https://i13e202.p.ssafy.io/be/api';
+import { BASE_URL } from '@/lib/api';
 
 export interface ReportFromServer {
     id: number;
@@ -54,7 +53,7 @@ export const useReportStore = create<ReportStore>((set, get) => ({
     getReports: async (page = 0, size = 10) => {
         set({ loading: true, error: null });
         try {
-            const response = await useAuthStore.getState().authenticatedFetch(`${baseUrl}/support/report/me?page=${page}&size=${size}&sort=createdAt,desc`);
+            const response = await useAuthStore.getState().authenticatedFetch(`${BASE_URL}/support/report/me?page=${page}&size=${size}&sort=createdAt,desc`);
             if (!response.ok) {
                 const errorData = await response.json().catch(() => ({}));
                 throw new Error(errorData.message || `HTTP error! status: ${response.status}`);
@@ -83,7 +82,7 @@ export const useReportStore = create<ReportStore>((set, get) => ({
     addReport: async (reportData: Partial<Report>) => {
         set({ loading: true, error: null });
         try {
-            const response = await useAuthStore.getState().authenticatedFetch(`${baseUrl}/support/report`, {
+            const response = await useAuthStore.getState().authenticatedFetch(`${BASE_URL}/support/report`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
