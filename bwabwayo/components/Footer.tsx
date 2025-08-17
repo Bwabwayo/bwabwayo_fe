@@ -6,9 +6,9 @@ import Link from 'next/link';
 
 export default function Footer() {
   return (
-    <footer className="text-white">
+    <footer className="text-white bg-black rounded-tl-3xl rounded-tr-3xl px-4 py-16">
       {/* 푸터 */}
-    <div className="w-[1280px] mx-auto px-4 bg-black py-16 rounded-tl-3xl rounded-tr-3xl">
+    <div className="w-[1280px] mx-auto">
       <div className="flex justify-between items-end">
         <div className="flex-1">
           <div className="">
