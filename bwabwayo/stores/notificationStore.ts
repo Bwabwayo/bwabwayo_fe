@@ -26,6 +26,8 @@ interface NotificationStore {
     unreadCount: number;
     isLoading: boolean;
     isSSEConnected: boolean;
+    // 지연 표시를 위한 상태 추가
+    delayedUnreadCount: number;
     fetchNotifications: () => Promise<void>;
     fetchUnreadCount: () => Promise<void>;
     startSSE: () => void;
@@ -88,6 +90,8 @@ export const useNotificationStore = create<NotificationStore>((set, get) => {
         unreadCount: 0,
         isLoading: false,
         isSSEConnected: false,
+        // 지연 표시를 위한 상태 추가
+        delayedUnreadCount: 0,
         
         fetchNotifications: async () => {
             try {
@@ -100,9 +104,10 @@ export const useNotificationStore = create<NotificationStore>((set, get) => {
                     const data: NotificationResponse = await response.json();
                     const totalUnread = data.totalUnread;
                     set({ 
-                        notifications: data.results,
-                        unreadCount: totalUnread
+                        notifications: data.results
                     });
+                    // setUnreadCount를 사용하여 지연 표시 로직 적용
+                    get().setUnreadCount(totalUnread);
                 } else if (response.status === 401) {
                     console.log('❌ 토큰이 만료되어 알림 수신을 중지합니다.');
                     get().stopSSE();
@@ -126,7 +131,9 @@ export const useNotificationStore = create<NotificationStore>((set, get) => {
                 
                 if (response.ok) {
                     const data = await response.json();
-                    set({ unreadCount: data.totalUnread || 0 });
+                    const newUnreadCount = data.totalUnread || 0;
+                    // setUnreadCount를 사용하여 지연 표시 로직 적용
+                    get().setUnreadCount(newUnreadCount);
                 } else if (response.status === 401) {
                     console.log('❌ 토큰이 만료되어 알림 수신을 중지합니다.');
                     get().stopSSE();
@@ -224,12 +231,18 @@ export const useNotificationStore = create<NotificationStore>((set, get) => {
         markAsRead: (id) => set((state) => {
             const notification = state.notifications.find(notif => notif.id === id);
             const unreadCountToSubtract = notification ? notification.unreadCount : 0;
+            const newUnreadCount = Math.max(0, state.unreadCount - unreadCountToSubtract);
+            
+            // setUnreadCount를 사용하여 지연 표시 로직 적용
+            setTimeout(() => {
+                get().setUnreadCount(newUnreadCount);
+            }, 0);
             
             return {
                 notifications: state.notifications.map(notif => 
                     notif.id === id ? { ...notif, unreadCount: 0 } : notif
                 ),
-                unreadCount: Math.max(0, state.unreadCount - unreadCountToSubtract)
+                unreadCount: newUnreadCount
             };
         }),
         
@@ -258,11 +271,32 @@ export const useNotificationStore = create<NotificationStore>((set, get) => {
             await autoMarkChatNotificationAsRead(chatroomId);
         },
         
-        clearAll: () => set({
-            notifications: [],
-            unreadCount: 0
-        }),
+        clearAll: () => {
+            set({
+                notifications: [],
+                unreadCount: 0,
+                delayedUnreadCount: 0
+            });
+        },
         
-        setUnreadCount: (count) => set({ unreadCount: count })
+        setUnreadCount: (count) => {
+            // 현재 읽지 않은 알림 수를 즉시 업데이트
+            set({ unreadCount: count });
+            
+            // 지연 표시 로직: 500ms 후에 delayedUnreadCount 업데이트
+            if (count > 0) {
+                // 읽지 않은 알림이 있는 경우 500ms 후에 표시
+                setTimeout(() => {
+                    const currentState = get();
+                    // 500ms 후에도 여전히 읽지 않은 알림이 있는 경우에만 표시
+                    if (currentState.unreadCount > 0) {
+                        set({ delayedUnreadCount: count });
+                    }
+                }, 500);
+            } else {
+                // 읽지 않은 알림이 0인 경우 즉시 표시 제거
+                set({ delayedUnreadCount: 0 });
+            }
+        }
     };
 });

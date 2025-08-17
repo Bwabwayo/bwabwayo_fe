@@ -22,7 +22,7 @@ export default function Navbar() {
 
     const { isLoggedIn, isAdmin, logout, initializeAuth, authenticatedFetch, getToken, isSignupRequired } = useAuthStore(); // 새로운 authStore 사용
     const { openLoginModal } = useModalStore();
-    const { unreadCount, fetchNotifications, startSSE, stopSSE, isSSEConnected } = useNotificationStore();
+    const { unreadCount, delayedUnreadCount, fetchNotifications, startSSE, stopSSE, isSSEConnected } = useNotificationStore();
     const [isScrolled, setIsScrolled] = useState(false) // 스크롤 상태 추가
     const myPageMenuRef = useRef<HTMLDivElement>(null); // 내상점 메뉴 참조
     const categoryRef = useRef<HTMLDivElement>(null); // 카테고리 참조
@@ -143,9 +143,9 @@ export default function Navbar() {
                             onClick={() => setShowNotifications(!showNotifications)}
                         >
                             알림
-                            {unreadCount > 0 && (
+                            {delayedUnreadCount > 0 && (
                                 <span className="absolute -top-2 -right-2 bg-red-500 text-white text-xs w-5 h-5 rounded-full flex items-center justify-center">
-                                    {unreadCount > 9 ? '9+' : unreadCount}
+                                    {delayedUnreadCount > 9 ? '9+' : delayedUnreadCount}
                                 </span>
                             )}
                         </span>
