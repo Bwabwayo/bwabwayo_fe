@@ -47,7 +47,7 @@ function SearchResultComponent() {
         
         const searchQuery: any = {
             page: currentPage,
-            size: 12,
+            size: ,
         };
         
         if (titleQuery) searchQuery.keyword = titleQuery;
